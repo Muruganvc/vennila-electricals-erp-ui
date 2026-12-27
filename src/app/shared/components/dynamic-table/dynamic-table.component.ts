@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, c
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
 import { ExportService } from '../../services/export.service';
 import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from './dynamic-table.models';
@@ -11,7 +10,7 @@ import { formatUiDate } from '../../utils/date-format';
 @Component({
   selector: 'app-dynamic-table',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatCheckboxModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule],
   templateUrl: './dynamic-table.component.html',
   styleUrl: './dynamic-table.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,7 +27,6 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   readonly actions = input<readonly RowAction[]>(['view', 'edit', 'delete']);
   readonly rowAction = output<DynamicTableAction<T>>();
   readonly queryChange = output<DynamicTableQuery>();
-  readonly selectionChange = output<readonly T[]>();
 
   readonly searchTerm = signal('');
   readonly appliedSearchTerm = signal('');
@@ -36,7 +34,6 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   readonly pageSize = signal(10);
   readonly hiddenColumns = signal<string[]>([]);
   readonly sort = signal<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-  readonly selected = signal<Set<T>>(new Set<T>());
   readonly visibleColumns = computed(() => this.columns().filter((column) => !this.hiddenColumns().includes(column.key)));
   readonly displayRows = computed(() => {
     let result = [...this.rows()];
@@ -133,24 +130,6 @@ export class DynamicTableComponent<T extends object> implements OnInit {
     this.hiddenColumns.update((hidden) => hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key]);
   };
 
-  toggleRow = (row: T, checked: boolean): void => {
-    this.selected.update((current) => {
-      const next = new Set(current);
-      checked ? next.add(row) : next.delete(row);
-      this.selectionChange.emit([...next]);
-      return next;
-    });
-  };
-
-  togglePage = (checked: boolean): void => {
-    const next = new Set(this.selected());
-    for (const row of this.displayRows()) checked ? next.add(row) : next.delete(row);
-    this.selected.set(next);
-    this.selectionChange.emit([...next]);
-  };
-
-  isSelected = (row: T): boolean => { return this.selected().has(row); };
-  pageIsSelected = (): boolean => { return this.displayRows().length > 0 && this.displayRows().every((row) => this.isSelected(row)); };
   action = (action: RowAction, row: T): void => {
     this.rowAction.emit({ action, row });
     if (action === 'view' || action === 'edit') {

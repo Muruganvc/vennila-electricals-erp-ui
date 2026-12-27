@@ -24,7 +24,6 @@
       <table>
         <thead>
           <tr>
-            <th class="check-cell"><mat-checkbox aria-label="Select all rows on this page" [checked]="pageIsSelected()" (change)="togglePage($event.checked)"></mat-checkbox></th>
             @for (column of visibleColumns(); track column.key) {
               <th [class.sortable]="column.sortable" (click)="toggleSort(column)">
                 {{ column.label }}
@@ -36,15 +35,14 @@
         </thead>
         <tbody>
           @if (loading()) {
-            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + 1 + (actions().length ? 1 : 0)"><span class="spinner" aria-hidden="true"></span>Loading records…</td></tr>
+            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"><span class="spinner" aria-hidden="true"></span>Loading records…</td></tr>
           } @else if (displayRows().length === 0) {
-            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + 1 + (actions().length ? 1 : 0)"><div class="empty-state"><span class="empty-icon">▤</span><strong>No records found</strong><span>Try changing your search or filters.</span></div></td></tr>
+            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"><div class="empty-state"><span class="empty-icon">▤</span><strong>No records found</strong><span>Try changing your search or filters.</span></div></td></tr>
           } @else {
             @for (row of displayRows(); track $index) {
               <tr>
-                <td class="check-cell"><mat-checkbox [aria-label]="'Select row ' + ($index + 1)" [checked]="isSelected(row)" (change)="toggleRow(row, $event.checked)"></mat-checkbox></td>
                 @for (column of visibleColumns(); track column.key) {
-                  <td>
+                  <td [attr.data-label]="column.label">
                     @if (column.template) {
                       <ng-container [ngTemplateOutlet]="column.template" [ngTemplateOutletContext]="{ $implicit: row, value: value(row, column.key) }"></ng-container>
                     } @else if (column.type === 'status') {
@@ -52,11 +50,13 @@
                     } @else { {{ formatted(row, column) }} }
                   </td>
                 }
-                @if (actions().length) { <td class="actions-cell">
-                  @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
-                  @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
-                  @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
-                  @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
+                @if (actions().length) { <td class="actions-cell" data-label="Actions">
+                  <div class="action-buttons">
+                    @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
+                    @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
+                    @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
+                    @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
+                  </div>
                 </td> }
               </tr>
             }
