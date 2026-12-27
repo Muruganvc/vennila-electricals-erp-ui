@@ -2,7 +2,7 @@
   <div class="table-toolbar">
     <label class="search-box">
       <mat-icon aria-hidden="true">search</mat-icon>
-      <input type="search" placeholder="Search records" [ngModel]="searchTerm()" (ngModelChange)="setSearch($event)" aria-label="Search records" />
+      <input type="search" placeholder="Search records" enterkeyhint="search" [ngModel]="searchTerm()" (ngModelChange)="setSearch($event)" (keydown.enter)="applySearch($event)" aria-label="Search records" />
     </label>
     <div class="table-tools">
       <details class="column-picker">

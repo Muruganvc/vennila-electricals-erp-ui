@@ -5,6 +5,9 @@ import { LoadingService } from '../services/loading.service';
 
 export const loadingInterceptor: HttpInterceptorFn = (request, next) => {
   const loading = inject(LoadingService);
-  loading.start();
-  return next(request).pipe(finalize(() => loading.stop()));
+  const useGlobalLoader = !/\/storefront\/(?:products|orders)(?:[/?]|$)/i.test(request.url);
+  if (useGlobalLoader) loading.start();
+  return next(request).pipe(finalize(() => {
+    if (useGlobalLoader) loading.stop();
+  }));
 };
