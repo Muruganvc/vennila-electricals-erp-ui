@@ -1,0 +1,195 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, OnChanges, OnInit, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { MatNativeDateModule } from '@angular/material/core';
+import { MatRadioModule } from '@angular/material/radio';
+import { MatSelectModule } from '@angular/material/select';
+import { DynamicFormField, DynamicFormOption, DynamicFormRow } from './dynamic-form.models';
+
+@Component({
+  selector: 'app-dynamic-form',
+  standalone: true,
+  imports: [CommonModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatNativeDateModule, MatRadioModule, MatSelectModule],
+  templateUrl: './dynamic-form.component.html',
+  styleUrl: './dynamic-form.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DynamicFormComponent implements OnChanges, OnInit {
+  readonly fields = input.required<readonly DynamicFormField[]>();
+  readonly initialValue = input<Record<string, unknown>>({});
+  readonly mode = input<'add' | 'edit'>('add');
+  readonly readonlyMode = input(false);
+  readonly submitLabel = input<string>();
+  readonly showCancelButton = input(true);
+  readonly showSubmitButton = input(true);
+  readonly submitted = output<Record<string, unknown>>();
+  readonly valueChanged = output<Record<string, unknown>>();
+  readonly cancelled = output<void>();
+
+  readonly form = new FormRecord<FormControl<unknown>>({});
+  readonly values = signal<Record<string, unknown>>({});
+  readonly rows = computed<DynamicFormRow[]>(() => {
+    const grouped = new Map<number, DynamicFormRow>();
+    for (const field of this.fields()) {
+      let group = grouped.get(field.row);
+      if (!group) {
+        group = { row: field.row, columns: Math.max(1, field.columns), fields: [] };
+        grouped.set(field.row, group);
+      }
+      if (group.columns !== field.columns) {
+        throw new Error(`Dynamic form row ${field.row} must use one consistent columns value.`);
+      }
+      if (field.columnSpan < 1 || field.columnSpan > group.columns) {
+        throw new Error(`Dynamic form field "${field.name}" has a columnSpan outside its row grid.`);
+      }
+      group.fields.push(field);
+    }
+    return [...grouped.values()].sort((left, right) => left.row - right.row);
+  });
+
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly optionDisplayCache = new WeakMap<readonly DynamicFormOption[], (value: unknown) => string>();
+  private previousValues: Record<string, unknown> = {};
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['fields'] || changes['readonlyMode']) {
+      this.syncFormControls();
+      this.syncConditionalFields();
+      this.previousValues = this.form.getRawValue();
+    }
+  }
+
+  ngOnInit(): void {
+    this.syncFormControls();
+    this.syncConditionalFields();
+    this.values.set(this.form.getRawValue());
+    this.previousValues = this.form.getRawValue();
+    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const currentValues = this.form.getRawValue();
+      for (const field of this.fields()) {
+        if (field.clearOnChange?.length && !Object.is(this.previousValues[field.name], currentValues[field.name])) {
+          for (const name of field.clearOnChange) this.form.controls[name]?.reset(null, { emitEvent: false });
+        }
+      }
+      this.syncConditionalFields();
+      const updatedValues = this.form.getRawValue();
+      this.values.set(updatedValues);
+      this.previousValues = updatedValues;
+      this.valueChanged.emit(updatedValues);
+    });
+  }
+
+  isVisible = (field: DynamicFormField): boolean => {
+    return field.visibleWhen?.(this.values()) ?? true;
+  };
+
+  errorMessage = (field: DynamicFormField): string => {
+    const control = this.form.controls[field.name];
+    if (!control?.errors || !control.touched) return '';
+    const firstError = Object.keys(control.errors)[0];
+    return field.validationMessages?.[firstError] ?? (firstError === 'required' ? `${field.label} is required.` : `${field.label} is invalid.`);
+  };
+
+  displayOption = (options: readonly DynamicFormOption[]): (value: unknown) => string => {
+    let display = this.optionDisplayCache.get(options);
+    if (!display) {
+      display = (value) => options.find((option) => option.value === value)?.label ?? (value === null || value === undefined ? '' : String(value));
+      this.optionDisplayCache.set(options, display);
+    }
+    return display;
+  };
+
+  filterOptions = (
+    field: DynamicFormField,
+    options: readonly DynamicFormOption[],
+    value: unknown = this.values()[field.name],
+  ): readonly DynamicFormOption[] => {
+    if (!field.searchable || typeof value !== 'string') return options;
+    const query = value.trim().toLocaleLowerCase();
+    return query ? options.filter((option) => option.label.toLocaleLowerCase().includes(query)) : options;
+  };
+
+  setFile = (event: Event, fieldName: string): void => {
+    const file = (event.target as HTMLInputElement).files?.item(0) ?? null;
+    this.form.controls[fieldName].setValue(file);
+    this.form.controls[fieldName].markAsTouched();
+  };
+
+  submit = (): void => {
+    this.form.markAllAsTouched();
+    if (this.form.invalid) return;
+    const values = this.form.getRawValue();
+    for (const field of this.fields()) {
+      const value = values[field.name];
+      if (field.type === 'date' && value instanceof Date) values[field.name] = this.formatDateValue(value);
+    }
+    this.submitted.emit(values);
+  };
+
+  private parseDateValue = (value: unknown): unknown => {
+    if (typeof value !== 'string') return value;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+    if (!match) return value;
+    const [, year, month, day] = match;
+    const date = new Date(Number(year), Number(month) - 1, Number(day));
+    return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day) ? date : null;
+  };
+
+  private formatDateValue = (date: Date): string => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  private syncFormControls = (): void => {
+    const fields = this.fields();
+    const fieldNames = new Set(fields.map((field) => field.name));
+    for (const name of Object.keys(this.form.controls)) {
+      if (!fieldNames.has(name)) this.form.removeControl(name);
+    }
+
+    for (const field of fields) {
+      const validators = [...(field.validators ?? [])];
+      if (field.required) validators.push(Validators.required);
+      const disabled = field.disabled || this.readonlyMode();
+      const control = this.form.controls[field.name];
+      if (!control) {
+        const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
+        this.form.addControl(field.name, new FormControl<unknown>({
+          value: field.type === 'date' ? this.parseDateValue(initialValue) : initialValue,
+          disabled,
+        }, { validators }));
+        continue;
+      }
+
+      control.setValidators(validators);
+      if (disabled && control.enabled) control.disable({ emitEvent: false });
+      else if (!disabled && control.disabled) control.enable({ emitEvent: false });
+      control.updateValueAndValidity({ emitEvent: false });
+    }
+    this.values.set(this.form.getRawValue());
+  };
+
+  private syncConditionalFields = (): void => {
+    const currentValues = this.form.getRawValue();
+    for (const field of this.fields()) {
+      if (!field.visibleWhen) continue;
+      const control = this.form.controls[field.name];
+      const visible = field.visibleWhen(currentValues);
+      if (!visible && control.enabled) {
+        control.reset(null, { emitEvent: false });
+        control.disable({ emitEvent: false });
+      } else if (visible && control.disabled && !field.disabled && !this.readonlyMode()) {
+        control.enable({ emitEvent: false });
+      }
+    }
+  };
+}

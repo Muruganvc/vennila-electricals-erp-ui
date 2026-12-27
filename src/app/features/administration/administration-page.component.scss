@@ -1,0 +1,29 @@
+:host { display: block; }
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; }
+.eyebrow { margin: 0 0 .35rem; color: var(--brand); font-size: .67rem; font-weight: 800; letter-spacing: .12em; }
+h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem); letter-spacing: -.045em; }
+.page-subtitle { margin: .38rem 0 0; color: var(--text-secondary); font-size: .86rem; }
+.page-header a mat-icon { margin-right: .2rem; }
+.header-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.data-panel, .profile-panel, .security-panel { padding: 1.05rem; border: 1px solid var(--border); border-radius: .95rem; background: var(--surface); box-shadow: 0 2px 6px #102d3608; }
+.data-panel { padding: .9rem; }
+.form-panel { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface-subtle); }
+.panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.panel-heading h2 { margin: .1rem 0 0; font-size: 1rem; }
+.panel-heading p { margin: .35rem 0 0; color: var(--text-secondary); font-size: .78rem; line-height: 1.5; }
+.security-panel { max-width: 48rem; }
+.password-settings-panel { max-width: none; }
+.security-icon { display: grid; place-items: center; width: 2.8rem; height: 2.8rem; margin-bottom: 1rem; border-radius: .8rem; background: #e4f5ed; color: var(--brand); }
+.security-icon mat-icon { font-size: 1.5rem; width: 1.5rem; height: 1.5rem; }
+.profile-panel { max-width: none; }
+.profile-settings-panel { max-width: none; }
+.profile-panel > .panel-heading { align-items: center; }
+.profile-summary, .company-summary { display: flex; align-items: flex-start; gap: .9rem; padding: 1rem 0; }
+.profile-summary > div, .company-summary > div { display: grid; gap: .35rem; }
+.profile-summary > div span, .company-summary > div span { color: var(--text-secondary); font-size: .84rem; line-height: 1.45; }
+.profile-avatar { display: grid; place-items: center; width: 3.2rem; height: 3.2rem; border-radius: 50%; background: #dcefe9; color: #176f5a; font-size: 1.2rem; font-weight: 700; }
+.company-mark { display: grid; flex: 0 0 3rem; place-items: center; width: 3rem; height: 3rem; border-radius: .85rem; background: #e4f5ed; color: var(--brand); }
+.company-summary strong { color: var(--text-primary); font-size: 1.05rem; }
+.state-message, .error-message { padding: 1.5rem; color: var(--text-secondary); }
+.error-message { color: #b42318; }
+@media (max-width: 560px) { .page-header { align-items: flex-start; flex-direction: column; } .profile-panel, .security-panel { padding: .85rem; } }

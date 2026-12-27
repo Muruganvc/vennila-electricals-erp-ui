@@ -1,0 +1,27 @@
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { ApiService } from '../../core/services/api.service';
+import { PageResponse } from '../../core/models/api.models';
+import { DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic-table.models';
+import { DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
+import { CompanyProfile } from '../../core/services/company-profile.service';
+
+export interface AdminRecord extends Record<string, unknown> { id: number; }
+@Injectable({ providedIn: 'root' })
+export class AdministrationService {
+  private readonly api = inject(ApiService);
+  list = (resource: string, query: DynamicTableQuery): Observable<PageResponse<AdminRecord>> => {
+    return this.api.get<PageResponse<AdminRecord>>(`administration/${resource}`, { page: query.page, pageSize: query.pageSize, search: query.search, sortBy: query.sortBy, sortDirection: query.sortDirection, ...Object.fromEntries(Object.entries(query.filters ?? {}).map(([key, value]) => [`filter[${key}]`, value])) });
+  };
+  create = (resource: string, value: Record<string, unknown>): Observable<AdminRecord> => { return this.api.post<AdminRecord, Record<string, unknown>>(`administration/${resource}`, value); };
+  update = (resource: string, id: number, value: Record<string, unknown>): Observable<AdminRecord> => { return this.api.put<AdminRecord, Record<string, unknown>>(`administration/${resource}/${id}`, value); };
+  delete = (resource: string, id: number): Observable<void> => { return this.api.delete<void>(`administration/${resource}/${id}`); };
+  profile = (): Observable<AdminRecord> => { return this.api.get<AdminRecord>('auth/profile'); };
+  companyProfile = (): Observable<CompanyProfile> => { return this.api.get<CompanyProfile>('company-profile'); };
+  options = (resource: string): Observable<readonly DynamicFormOption[]> => { return this.api.get<readonly DynamicFormOption[]>(resource); };
+  updateProfile = (value: Record<string, unknown>): Observable<AdminRecord> => { return this.api.put<AdminRecord, Record<string, unknown>>('auth/profile', value); };
+  updateCompanyProfile = (value: CompanyProfile): Observable<CompanyProfile> => { return this.api.put<CompanyProfile, CompanyProfile>('company-profile', value); };
+  changePassword = (value: { currentPassword: string; newPassword: string }): Observable<void> => { return this.api.post<void, typeof value>('auth/change-password', value); };
+  downloadDatabaseBackup = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup'); };
+  downloadDatabaseRestoreScript = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup/restore-script'); };
+}

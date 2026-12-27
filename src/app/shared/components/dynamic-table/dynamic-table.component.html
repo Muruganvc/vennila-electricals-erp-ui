@@ -1,0 +1,77 @@
+<section class="table-shell" aria-label="Data table">
+  <div class="table-toolbar">
+    <label class="search-box">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <input type="search" placeholder="Search records" [ngModel]="searchTerm()" (ngModelChange)="setSearch($event)" aria-label="Search records" />
+    </label>
+    <div class="table-tools">
+      <details class="column-picker">
+        <summary><mat-icon aria-hidden="true">view_column</mat-icon><span>Columns</span></summary>
+        <div class="column-menu">
+          @for (column of columns(); track column.key) {
+            <label><input type="checkbox" [checked]="!hiddenColumns().includes(column.key)" (change)="toggleColumn(column.key)" /> {{ column.label }}</label>
+          }
+        </div>
+      </details>
+      <button mat-stroked-button type="button" (click)="exportExcel()"><mat-icon>download</mat-icon> Export</button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="table-state error-state" role="alert"><mat-icon>error_outline</mat-icon><div><strong>Unable to load records</strong><p>{{ error() }}</p></div></div>
+  } @else {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th class="check-cell"><mat-checkbox aria-label="Select all rows on this page" [checked]="pageIsSelected()" (change)="togglePage($event.checked)"></mat-checkbox></th>
+            @for (column of visibleColumns(); track column.key) {
+              <th [class.sortable]="column.sortable" (click)="toggleSort(column)">
+                {{ column.label }}
+                @if (sort()?.key === column.key) { <span class="sort-indicator">{{ sort()?.direction === 'asc' ? '↑' : '↓' }}</span> }
+              </th>
+            }
+            @if (actions().length) { <th class="actions-heading">Actions</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + 1 + (actions().length ? 1 : 0)"><span class="spinner" aria-hidden="true"></span>Loading records…</td></tr>
+          } @else if (displayRows().length === 0) {
+            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + 1 + (actions().length ? 1 : 0)"><div class="empty-state"><span class="empty-icon">▤</span><strong>No records found</strong><span>Try changing your search or filters.</span></div></td></tr>
+          } @else {
+            @for (row of displayRows(); track $index) {
+              <tr>
+                <td class="check-cell"><mat-checkbox [aria-label]="'Select row ' + ($index + 1)" [checked]="isSelected(row)" (change)="toggleRow(row, $event.checked)"></mat-checkbox></td>
+                @for (column of visibleColumns(); track column.key) {
+                  <td>
+                    @if (column.template) {
+                      <ng-container [ngTemplateOutlet]="column.template" [ngTemplateOutletContext]="{ $implicit: row, value: value(row, column.key) }"></ng-container>
+                    } @else if (column.type === 'status') {
+                      <span class="status-badge" [class.status-active]="value(row, column.key).toLowerCase() === 'active' || value(row, column.key).toLowerCase() === 'paid'" [class.status-warning]="value(row, column.key).toLowerCase() === 'pending' || value(row, column.key).toLowerCase() === 'low stock'" [class.status-inactive]="value(row, column.key).toLowerCase() === 'inactive' || value(row, column.key).toLowerCase() === 'overdue'">{{ formatted(row, column) }}</span>
+                    } @else { {{ formatted(row, column) }} }
+                  </td>
+                }
+                @if (actions().length) { <td class="actions-cell">
+                  @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
+                  @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
+                  @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
+                  @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
+                </td> }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  <footer class="table-footer">
+    <span>{{ total() }} records</span>
+    <div class="pagination">
+      <label>Rows per page <select [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)">@for (size of pageSizeOptions(); track size) { <option [ngValue]="size">{{ size }}</option> }</select></label>
+      <span>{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
+      <button mat-icon-button type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (click)="changePage(-1)"><mat-icon>chevron_left</mat-icon></button>
+      <button mat-icon-button type="button" aria-label="Next page" [disabled]="pageIndex() >= pageCount() - 1" (click)="changePage(1)"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+  </footer>
+</section>

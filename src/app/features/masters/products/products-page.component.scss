@@ -1,0 +1,15 @@
+:host { display: block; }
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.eyebrow { margin: 0 0 .35rem; color: var(--brand); font-size: .67rem; font-weight: 800; letter-spacing: .12em; }
+h1 { margin: 0; color: var(--text-primary); font-size: clamp(1.55rem, 2vw, 2rem); letter-spacing: -.045em; }
+.page-subtitle { margin: .38rem 0 0; color: var(--text-secondary); font-size: .88rem; }
+.page-header button mat-icon { margin-right: .25rem; }
+.form-panel, .products-table { margin-bottom: 1rem; padding: 1.15rem; border: 1px solid var(--border); border-radius: .95rem; background: var(--surface); box-shadow: 0 2px 6px #102d3608; }
+.panel-heading, .table-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.panel-heading h2, .table-heading h2 { margin: 0; color: var(--text-primary); font-size: .98rem; }
+.panel-heading p, .table-heading p { margin: .28rem 0 0; color: var(--text-secondary); font-size: .76rem; }
+.products-table { padding: .9rem; }
+.table-heading { padding: .2rem .15rem 0; }
+.api-badge { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .55rem; border-radius: 99px; background: #e8f7ef; color: #067647; font-size: .68rem; font-weight: 700; }
+.api-badge span { width: .4rem; height: .4rem; border-radius: 50%; background: #12a66a; }
+@media (max-width: 560px) { .page-header { align-items: flex-start; flex-direction: column; } .form-panel { padding: .85rem; } }

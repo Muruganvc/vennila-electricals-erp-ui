@@ -1,0 +1,69 @@
+<form class="dynamic-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @for (row of rows(); track row.row) {
+    <div class="form-row" [style.--columns]="row.columns">
+      @for (field of row.fields; track field.name) {
+        @if (isVisible(field)) {
+          <div class="form-field" [style.grid-column]="'span ' + field.columnSpan">
+            @if (field.type === 'checkbox') {
+              <mat-checkbox [formControlName]="field.name">{{ field.label }} @if (field.required) { <span aria-hidden="true">*</span> }</mat-checkbox>
+            } @else if (field.type === 'radio') {
+              <div class="radio-field">
+                <span class="field-label">{{ field.label }} @if (field.required) { <span aria-hidden="true">*</span> }</span>
+                <mat-radio-group [formControlName]="field.name" [attr.aria-label]="field.label">
+                  @for (option of (field.options$ | async) ?? field.options ?? []; track option.value) {
+                    <mat-radio-button [value]="option.value">{{ option.label }}</mat-radio-button>
+                  }
+                </mat-radio-group>
+                @if (errorMessage(field)) { <span class="field-error">{{ errorMessage(field) }}</span> }
+              </div>
+            } @else if (field.type === 'file') {
+              <label class="file-field">
+                <span class="field-label">{{ field.label }} @if (field.required) { <span aria-hidden="true">*</span> }</span>
+                <input type="file" [accept]="field.accept ?? '*/*'" [disabled]="field.disabled || readonlyMode()" (change)="setFile($event, field.name)" />
+              </label>
+              @if (errorMessage(field)) { <span class="field-error">{{ errorMessage(field) }}</span> }
+            } @else if (field.type === 'date') {
+              <mat-form-field appearance="outline" class="full-width" subscriptSizing="dynamic">
+                <mat-label>{{ field.label }}</mat-label>
+                <input matInput [matDatepicker]="datePicker" [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [readonly]="field.readonly ?? false" />
+                <mat-datepicker-toggle matIconSuffix [for]="datePicker" [disabled]="field.disabled || readonlyMode() || (field.readonly ?? false)"></mat-datepicker-toggle>
+                <mat-datepicker #datePicker></mat-datepicker>
+                @if (errorMessage(field)) { <mat-error>{{ errorMessage(field) }}</mat-error> }
+              </mat-form-field>
+            } @else {
+              <mat-form-field appearance="outline" class="full-width" [class.textarea-field]="field.type === 'textarea'" subscriptSizing="dynamic">
+                <mat-label>{{ field.label }}</mat-label>
+                @if (field.type === 'textarea') {
+                  <textarea matInput [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [readonly]="field.readonly ?? false" [rows]="field.rows ?? 3" [style.min-height.px]="(field.rows ?? 3) * 22"></textarea>
+                } @else if (field.type === 'select') {
+                  <mat-select [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [multiple]="field.multiple ?? false">
+                    @for (option of (field.options$ | async) ?? field.options ?? []; track option.value) {
+                      <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                    }
+                  </mat-select>
+                } @else if (field.type === 'autocomplete') {
+                  @let options = (field.options$ | async) ?? field.options ?? [];
+                  @let filteredOptions = filterOptions(field, options);
+                  <input matInput [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [matAutocomplete]="auto" [readonly]="field.readonly ?? false" />
+                  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayOption(options)">
+                    @for (option of filteredOptions; track option.value) {
+                      <mat-option [value]="option.value">{{ option.label }}</mat-option>
+                    }
+                  </mat-autocomplete>
+                } @else {
+                  <input matInput [type]="field.type === 'number' ? 'number' : field.type === 'password' ? 'password' : field.type === 'tel' ? 'tel' : 'text'" [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [readonly]="field.readonly ?? false" [autocomplete]="field.type === 'password' ? 'new-password' : field.type === 'tel' ? 'tel-national' : null" [attr.maxlength]="field.type === 'tel' ? 10 : null" [attr.inputmode]="field.type === 'tel' ? 'numeric' : null" [attr.pattern]="field.type === 'tel' ? '[0-9]{10}' : null" />
+                }
+                @if (errorMessage(field)) { <mat-error>{{ errorMessage(field) }}</mat-error> }
+              </mat-form-field>
+            }
+          </div>
+        }
+      }
+    </div>
+  }
+  <div class="form-actions">
+    <ng-content select="[payment-summary]"></ng-content>
+    @if (showCancelButton()) { <button mat-button type="button" (click)="cancelled.emit()">{{ readonlyMode() ? 'Close' : 'Cancel' }}</button> }
+    @if (!readonlyMode() && showSubmitButton()) { <button mat-flat-button color="primary" type="submit">{{ submitLabel() ?? (mode() === 'edit' ? 'Save changes' : 'Create') }}</button> }
+  </div>
+</form>

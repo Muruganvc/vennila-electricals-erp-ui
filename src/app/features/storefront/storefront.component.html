@@ -1,0 +1,90 @@
+<main class="store-page">
+  <header class="store-header">
+    <a class="store-brand" routerLink="/shop"><span class="brand-mark"><mat-icon>bolt</mat-icon></span><span><strong>Inventra</strong><small>Store</small></span></a>
+    <a class="staff-link" routerLink="/login">Staff sign in <mat-icon>arrow_forward</mat-icon></a>
+  </header>
+
+  @if (receipt(); as order) {
+    <section class="confirmation-card" role="status">
+      <span class="confirmation-icon"><mat-icon>check</mat-icon></span>
+      <p class="eyebrow">ORDER REQUEST RECEIVED</p>
+      <h1>Thank you, {{ customerName }}!</h1>
+      <p>Your request <strong>{{ order.orderNumber }}</strong> has been sent to the store. Staff will contact you to confirm availability and final details.</p>
+      <button mat-flat-button color="primary" type="button" (click)="receipt.set(null)">Continue shopping</button>
+    </section>
+  } @else {
+    <section class="store-intro">
+      <p class="eyebrow">VENNILA ELECTRICALS &amp; PLUMBING</p>
+      <h1>Find what you need.</h1>
+      <p>Choose products and quantities. No account is needed to send an order request.</p>
+    </section>
+
+    <div class="store-layout">
+      <section class="catalog">
+        <form class="search-form" (submit)="search($event)">
+          <mat-icon>search</mat-icon>
+          <input type="search" aria-label="Search products" placeholder="Search products" [value]="searchText()" (input)="setSearchText($event)" />
+          <button mat-stroked-button type="submit" [disabled]="loading()">Search</button>
+        </form>
+
+        @if (catalogError()) { <div class="error-message" role="alert">{{ catalogError() }} <button mat-button type="button" (click)="retryCatalog()">Retry</button></div> }
+        @if (loading() && products().length === 0) { <div class="empty-state"><span class="spinner"></span><span>Loading products…</span></div> }
+        @else if (!loading() && products().length === 0 && !catalogError()) { <div class="empty-state">No products found.</div> }
+        @else {
+          <div class="product-grid">
+            @for (product of products(); track product.id) {
+              <article class="product-card">
+                <div class="product-top">
+                  <span class="availability" [class.unavailable]="!product.isAvailable"><mat-icon>{{ product.isAvailable ? 'check_circle' : 'block' }}</mat-icon>{{ product.isAvailable ? 'Available' : 'Out of stock' }}</span>
+                  <div class="product-media">
+                    @if (imageUrl(product); as image) { <img class="product-image" [src]="image" [alt]="product.productName" loading="lazy" /> }
+                    @else { <div class="product-image product-placeholder"><mat-icon>inventory_2</mat-icon></div> }
+                  </div>
+                </div>
+                <div class="product-info">
+                  <span class="product-code">{{ product.productCode }}</span>
+                  <h2>{{ product.productName }}</h2>
+                  @if (product.brandName || product.companyName) {
+                    <div class="product-brand"><mat-icon>business</mat-icon><span>{{ product.brandName || product.companyName }}</span></div>
+                  }
+                  @if (product.description) { <p>{{ product.description }}</p> }
+                  <strong class="product-price">{{ formatCurrency(product.sellingPrice) }} <small>+ {{ product.gstPercentage }}% GST</small></strong>
+                  <div class="product-actions">
+                    <label [for]="'quantity-' + product.id">Quantity</label>
+                    <input [id]="'quantity-' + product.id" type="number" min="0.0001" max="10000" step="0.0001" [value]="quantity(product.id)" (input)="setQuantity(product.id, $event)" [disabled]="!product.isAvailable" />
+                    <button mat-flat-button color="primary" class="add-button" type="button" (click)="addToCart(product)" [disabled]="!product.isAvailable"><mat-icon>add_shopping_cart</mat-icon>Add</button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+          @if (products().length < totalCount()) { <button class="load-more" mat-stroked-button type="button" (click)="loadMore()" [disabled]="loading()">{{ loading() ? 'Loading…' : 'Load more products' }}</button> }
+        }
+      </section>
+
+      <aside class="order-panel">
+        <div class="order-heading"><span class="cart-icon"><mat-icon>shopping_bag</mat-icon></span><div><h2>Your order</h2><p>{{ cart().length }} product{{ cart().length === 1 ? '' : 's' }} selected</p></div></div>
+        @if (cart().length === 0) { <p class="empty-cart">Add products to start your order.</p> }
+        @else {
+          <ul class="cart-list">
+            @for (item of cart(); track item.product.id) {
+              <li><div><strong>{{ item.product.productName }}</strong><span>{{ item.quantity }} × {{ formatCurrency(item.product.sellingPrice) }}</span></div><button mat-icon-button type="button" [attr.aria-label]="'Remove ' + item.product.productName" (click)="removeFromCart(item.product.id)"><mat-icon>close</mat-icon></button></li>
+            }
+          </ul>
+          <div class="order-total"><span>Estimated total (incl. GST)</span><strong>{{ formatCurrency(orderTotal()) }}</strong></div>
+        }
+        <form class="customer-form" (ngSubmit)="submitOrder()">
+          <label for="customer-name">Your name</label>
+          <input id="customer-name" name="customerName" [(ngModel)]="customerName" required maxlength="200" autocomplete="name" />
+          <label for="customer-phone">Phone number</label>
+          <input id="customer-phone" name="customerPhone" type="tel" inputmode="numeric" [(ngModel)]="customerPhone" required maxlength="10" pattern="[0-9]{10}" autocomplete="tel-national" />
+          <p class="order-note">This is an order request, not a payment. The store will confirm stock and final pricing with you.</p>
+          @if (orderError()) { <div class="error-message" role="alert">{{ orderError() }}</div> }
+          <button mat-flat-button color="primary" class="submit-order" type="submit" [disabled]="submitting() || cart().length === 0">{{ submitting() ? 'Sending request…' : 'Send order request' }}<mat-icon>arrow_forward</mat-icon></button>
+        </form>
+      </aside>
+    </div>
+  }
+
+  <footer class="store-footer">© {{ year }} Inventra ERP · Secure guest ordering</footer>
+</main>

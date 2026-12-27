@@ -1,0 +1,40 @@
+<header class="page-header">
+  <div><p class="eyebrow">INSIGHTS &amp; REPORTING</p><h1>{{ definition().title }}</h1></div>
+  <a mat-stroked-button routerLink="/dashboard"><mat-icon>arrow_back</mat-icon> Dashboard</a>
+</header>
+<section class="filter-panel">
+  <form [formGroup]="form" (ngSubmit)="run()">
+    <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-label>From</mat-label>
+      <input matInput [matDatepicker]="fromPicker" formControlName="from" />
+      <mat-datepicker-toggle matIconSuffix [for]="fromPicker"></mat-datepicker-toggle>
+      <mat-datepicker #fromPicker></mat-datepicker>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="date-field" subscriptSizing="dynamic">
+      <mat-label>To</mat-label>
+      <input matInput [matDatepicker]="toPicker" formControlName="to" />
+      <mat-datepicker-toggle matIconSuffix [for]="toPicker"></mat-datepicker-toggle>
+      <mat-datepicker #toPicker></mat-datepicker>
+    </mat-form-field>
+    <div class="report-actions">
+      <button mat-flat-button color="primary" type="submit" [disabled]="loading()">
+        <mat-icon>filter_alt</mat-icon> {{ loading() ? 'Loading…' : 'Run report' }}
+      </button>
+      <div class="export-actions">
+        <button mat-stroked-button type="button" [matMenuTriggerFor]="exportMenu" [disabled]="!rows().length" aria-label="Export report">
+          <mat-icon>download</mat-icon> Export <mat-icon class="dropdown-icon">arrow_drop_down</mat-icon>
+        </button>
+        <mat-menu #exportMenu="matMenu">
+          <button mat-menu-item type="button" (click)="print()"><mat-icon>print</mat-icon><span>Print</span></button>
+          <button mat-menu-item type="button" (click)="exportCsv()"><mat-icon>table_view</mat-icon><span>CSV</span></button>
+          <button mat-menu-item type="button" (click)="exportPdf()"><mat-icon>picture_as_pdf</mat-icon><span>PDF</span></button>
+        </mat-menu>
+      </div>
+    </div>
+  </form>
+</section>
+@if (hasRun() && !loading() && !error()) {
+  @if (hasTotals()) { <section class="totals-grid">@for (entry of totals() | keyvalue; track entry.key) { <article><span>{{ entry.key }}</span><strong>{{ entry.value | number:'1.2-2' }}</strong></article> }</section> }
+  <section class="report-panel"><div class="panel-heading"><div><h2>{{ definition().title }} details</h2><p>{{ rows().length }} rows @if (generatedAt()) { · Generated {{ formatGeneratedAt(generatedAt()!) }} }</p></div></div><app-dynamic-table [columns]="definition().columns" [rows]="rows()" [loading]="loading()" [actions]="[]" [totalCount]="rows().length" [exportFileName]="'inventra-' + feature()" /></section>
+} @else if (loading()) { <section class="state-panel"><span class="spinner"></span>Loading report data…</section> }
+@if (error()) { <section class="state-panel error-state" role="alert"><mat-icon>error_outline</mat-icon><div><strong>Report unavailable</strong><p>{{ error() }}</p><button mat-flat-button color="primary" type="button" (click)="run()">Try again</button></div></section> }

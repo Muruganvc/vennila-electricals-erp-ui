@@ -1,0 +1,82 @@
+import { Routes } from '@angular/router';
+import { authGuard, permissionGuard } from './core/auth/auth.guard';
+import { featurePermissionGuard, superAdminGuard } from './core/auth/feature-permission.guard';
+import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
+
+export const routes: Routes = [
+	{
+		path: 'shop',
+		loadComponent: () => import('./features/storefront/storefront.component').then((module) => module.StorefrontComponent),
+	},
+	{
+		path: 'login',
+		loadComponent: () => import('./features/auth/login/login.component').then((module) => module.LoginComponent),
+	},
+	{
+		path: '',
+		component: MainLayoutComponent,
+		canActivate: [authGuard],
+		canActivateChild: [permissionGuard],
+		children: [
+			{ path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+			{
+				path: 'dashboard',
+				data: { permission: 'dashboard.read' },
+				loadComponent: () => import('./features/dashboard/dashboard.component').then((module) => module.DashboardComponent),
+			},
+			{
+				path: 'masters/products',
+				data: { permission: 'products.read' },
+				loadComponent: () => import('./features/masters/products/products-page.component').then((module) => module.ProductsPageComponent),
+			},
+			{
+				path: 'masters/:resource',
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/masters/master-data-page.component').then((module) => module.MasterDataPageComponent),
+			},
+			{
+				path: 'inventory/:feature',
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/inventory/inventory-page.component').then((module) => module.InventoryPageComponent),
+			},
+			{
+				path: 'purchase/:feature',
+				data: { commerce: 'purchase' },
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/purchase/purchase-page.component').then((module) => module.CommercePageComponent),
+			},
+			{
+				path: 'sales/guest-orders',
+				data: { permission: 'sales.read' },
+				loadComponent: () => import('./features/sales/guest-orders-page.component').then((module) => module.GuestOrdersPageComponent),
+			},
+			{
+				path: 'sales/:feature',
+				data: { commerce: 'sales' },
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/purchase/purchase-page.component').then((module) => module.CommercePageComponent),
+			},
+			{
+				path: 'reports/:feature',
+				data: { permissionArea: 'reports' },
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/reports/reports-page.component').then((module) => module.ReportsPageComponent),
+			},
+			{
+				path: 'administration/audit-logs',
+				canActivate: [superAdminGuard],
+				loadComponent: () => import('./features/administration/audit-logs-page.component').then((module) => module.AuditLogsPageComponent),
+			},
+			{
+				path: 'administration/:feature',
+				canActivate: [featurePermissionGuard],
+				loadComponent: () => import('./features/administration/administration-page.component').then((module) => module.AdministrationPageComponent),
+			},
+			{
+				path: 'forbidden',
+				loadComponent: () => import('./features/workspace/forbidden.component').then((module) => module.ForbiddenComponent),
+			},
+		],
+	},
+	{ path: '**', redirectTo: 'dashboard' },
+];

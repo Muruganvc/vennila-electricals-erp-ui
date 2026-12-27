@@ -1,0 +1,827 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ValidatorFn, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { BehaviorSubject, catchError, distinctUntilChanged, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { NotificationService } from '../../core/services/notification.service';
+import { PurchaseService } from './purchase.service';
+import { PurchaseInvoiceRequest } from './purchase.models';
+import { SalesService } from '../sales/sales.service';
+import { SalesInvoiceRequest, PaymentMethod } from '../sales/sales.models';
+import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynamic-form.component';
+import { DynamicFormField, DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
+import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
+import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from '../../shared/components/dynamic-table/dynamic-table.models';
+import { ExportService } from '../../shared/services/export.service';
+import { formatUiDate } from '../../shared/utils/date-format';
+import { CommerceQueryService } from '../commerce/commerce-query.service';
+import { CompanyProfileService } from '../../core/services/company-profile.service';
+import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/services/thermal-receipt-print.service';
+import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
+import { InvoicePaymentHistory, PaymentHistoryDialogComponent } from './payment-history-dialog.component';
+
+interface ProductOption extends DynamicFormOption {
+  barcode?: string;
+  brandId?: number | null;
+  brandName?: string;
+  companyName?: string;
+  purchasePrice?: number;
+  sellingPrice?: number;
+  gstPercentage?: number;
+  currentStock?: number;
+}
+interface ProductCatalogRecord {
+  id: number;
+  productName: string;
+  barcode?: string;
+  brandId?: number | null;
+  brandName?: string;
+  companyName?: string;
+  purchasePrice?: number;
+  sellingPrice?: number;
+  gstPercentage?: number;
+  currentStock?: number;
+}
+interface BrandCatalogRecord {
+  id: number;
+  name: string;
+  companyName?: string;
+}
+function isProductOption(value: unknown): value is ProductOption {
+  return typeof value === 'object'
+    && value !== null
+    && 'label' in value
+    && typeof value.label === 'string'
+    && 'value' in value
+    && (typeof value.value === 'number' || typeof value.value === 'string' || typeof value.value === 'boolean');
+}
+function parseManualQuantity(value: number | string): { quantity: number; unit: string } | null {
+  const match = /^\s*(\d+(?:\.\d+)?)\s*([a-zA-Z][a-zA-Z0-9 ._-]{0,15})?\s*$/.exec(String(value));
+  if (!match) return null;
+  const quantity = Number(match[1]);
+  return Number.isFinite(quantity) ? { quantity, unit: match[2]?.trim() ?? '' } : null;
+}
+interface CommerceRecord extends Record<string, unknown> { id: number; }
+interface DraftLine { productId: number | null; productName: string; quantity: number; quantityUnit: string; rate: number; discountPercentage: number; gstPercentage: number; }
+interface InvoiceLineDetail { productId?: number | null; productName: string; quantityUnit?: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
+interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
+interface CustomerPaymentInvoiceOption extends DynamicFormOption { totalAmount: number; balanceAmount: number; }
+
+const selectedCustomerOptionValidator: ValidatorFn = (control) => {
+  const value = control.value;
+  if (value === null || value === undefined || value === '') return null;
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? null : { selectionRequired: true };
+};
+
+const LABELS: Record<string, string> = {
+  'purchase-entry': 'Purchase entry', 'purchase-invoices': 'Purchase invoices', 'purchase-returns': 'Purchase returns', 'supplier-payments': 'Supplier payments',
+  'sales-entry': 'Sales entry', 'pos-billing': 'POS billing', 'sales-invoices': 'Sales invoices', 'sales-returns': 'Sales returns', 'customer-payments': 'Customer payments',
+};
+const SALES_LABELS: Record<string, string> = { 'sales-entry': 'Sales entry', 'pos-billing': 'POS billing', 'sales-invoices': 'Sales invoices', 'sales-returns': 'Sales returns', 'customer-payments': 'Customer payments' };
+
+@Component({
+  selector: 'app-commerce-page', standalone: true,
+  imports: [DynamicFormComponent, DynamicTableComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  templateUrl: './commerce-page.component.html', styleUrl: './commerce-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class CommercePageComponent {
+  readonly isSales = signal(false);
+  readonly feature = signal('purchase-invoices');
+  readonly title = computed(() => (this.isSales() ? SALES_LABELS[this.feature()] : LABELS[this.feature()]) ?? (this.isSales() ? 'Sales' : 'Purchase'));
+  readonly isInvoice = computed(() => this.isSales() ? ['sales-entry', 'pos-billing'].includes(this.feature()) : this.feature() === 'purchase-entry');
+  readonly isReturn = computed(() => this.feature() === (this.isSales() ? 'sales-returns' : 'purchase-returns'));
+  readonly isPayment = computed(() => this.feature() === (this.isSales() ? 'customer-payments' : 'supplier-payments'));
+  readonly partyName = computed(() => this.isSales() ? 'Customer' : 'Supplier');
+  readonly canWrite = computed(() => this.auth.hasPermission(this.isPayment() ? (this.isSales() ? 'customer-payments.create' : 'supplier-payments.create') : this.isReturn() ? (this.isSales() ? 'sales.return' : 'purchases.return') : this.isSales() ? 'sales.create' : 'purchases.create'));
+  readonly loading = signal(false);
+  readonly saving = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly rows = signal<readonly CommerceRecord[]>([]);
+  readonly totalCount = signal(0);
+  readonly fields = signal<readonly DynamicFormField[]>([]);
+  readonly columns = signal<readonly DynamicTableColumn<CommerceRecord>[]>([]);
+  readonly productOptions = signal<readonly ProductOption[]>([]);
+  readonly productSearch = signal<string | ProductOption>('');
+  readonly filteredProductOptions = computed(() => {
+    const query = this.productSearch();
+    const search = (typeof query === 'string' ? query : '').trim().toLocaleLowerCase();
+    if (!search) return this.productOptions();
+    return this.productOptions().filter((product) =>
+      [product.label, product.brandName, product.companyName, product.barcode]
+        .some((value) => value?.toLocaleLowerCase().includes(search) ?? false),
+    );
+  });
+  readonly displayProduct = (value: unknown): string =>
+    isProductOption(value) ? (this.isSales() ? this.productDisplayLabel(value) : value.label) : '';
+  readonly partyOptions = signal<readonly DynamicFormOption[]>([]);
+  readonly header = signal<Record<string, unknown> | null>(null);
+  readonly lines = signal<readonly DraftLine[]>([]);
+  readonly draftProductId = signal<number | ''>('');
+  readonly draftQuantity = signal<number | string>('');
+  readonly draftRate = signal<number | ''>('');
+  readonly draftDiscount = signal<number | ''>('');
+  readonly draftGst = signal<number | ''>('');
+  readonly canAddLine = computed(() => {
+    const quantity = this.draftQuantity();
+    const rate = this.draftRate();
+    const search = this.productSearch();
+    const hasAdHocName = this.isSales() && !this.isReturn() && !this.useCatalogProduct() && this.draftProductId() === ''
+      && typeof search === 'string' && search.trim().length > 0;
+    const productId = this.draftProductId();
+    const hasCatalogProduct = typeof productId === 'number'
+      && this.productOptions().some((item) => Number(item.value) === productId);
+    const manualQuantity = !this.useCatalogProduct() && this.isSales() && !this.isReturn()
+      ? parseManualQuantity(quantity)
+      : null;
+    const numericQuantity = manualQuantity?.quantity ?? (quantity === '' ? NaN : Number(quantity));
+    const hasValidQuantity = Number.isFinite(numericQuantity) && numericQuantity > 0;
+    return (hasCatalogProduct || hasAdHocName) && hasValidQuantity
+      && (this.isReturn() || typeof rate === 'number');
+  });
+  readonly barcodeQuery = signal('');
+  readonly subtotal = computed(() => this.lines().reduce((sum, line) => sum + line.quantity * line.rate, 0));
+  readonly discountTotal = computed(() => this.lines().reduce((sum, line) => sum + line.quantity * line.rate * line.discountPercentage / 100, 0));
+  readonly taxTotal = computed(() => this.lines().reduce((sum, line) => sum + (line.quantity * line.rate * (1 - line.discountPercentage / 100) * line.gstPercentage / 100), 0));
+  readonly grandTotal = computed(() => this.subtotal() - this.discountTotal() + this.taxTotal());
+  readonly paidAmount = signal<number | ''>('');
+  readonly paidAmountValue = computed(() => {
+    const amount = this.paidAmount();
+    return amount === '' ? 0 : amount;
+  });
+  readonly paymentMethod = signal<PaymentMethod>('Cash');
+  readonly paymentInvoiceOptions = signal<readonly CustomerPaymentInvoiceOption[]>([]);
+  readonly selectedPaymentInvoiceId = signal<number | null>(null);
+  readonly selectedPaymentInvoice = computed(() =>
+    this.paymentInvoiceOptions().find((invoice) => invoice.value === this.selectedPaymentInvoiceId()) ?? null,
+  );
+  readonly paymentMethods: readonly PaymentMethod[] = ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'];
+  readonly balanceDue = computed(() => Math.max(0, this.grandTotal() - this.paidAmountValue()));
+  readonly latestInvoice = signal<InvoiceDetail | null>(null);
+  readonly showPrintPrompt = signal(false);
+  readonly useCatalogProduct = signal(true);
+  readonly today = new Date().toISOString().slice(0, 10);
+  readonly customerName = signal('');
+  readonly customerPhone = signal('');
+  readonly customerPhoneInvalid = computed(() => {
+    const phone = this.customerPhone().trim();
+    return phone.length > 0 && !isTenDigitPhoneNumber(phone);
+  });
+  readonly customerEmail = signal('');
+  readonly customerAddress = signal('');
+  readonly rowActions = computed<readonly RowAction[]>(() => {
+    if (this.isPayment()) return ['history'];
+    return this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : [];
+  });
+  @ViewChild(DynamicFormComponent) private headerForm?: DynamicFormComponent;
+  private query: DynamicTableQuery = { page: 1, pageSize: 10 };
+
+  private readonly route = inject(ActivatedRoute);
+  private readonly queries = inject(CommerceQueryService);
+  private readonly service = inject(PurchaseService);
+  private readonly sales = inject(SalesService);
+  private readonly auth = inject(AuthService);
+  private readonly notify = inject(NotificationService);
+  private readonly exports = inject(ExportService);
+  private readonly companyProfile = inject(CompanyProfileService);
+  private readonly receiptPrinter = inject(ThermalReceiptPrintService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
+  private readonly paymentCustomerId = new BehaviorSubject<number | null>(null);
+  readonly paymentInvoiceOptions$ = this.paymentCustomerId.pipe(
+    distinctUntilChanged(),
+    switchMap((customerId) => {
+      if (customerId === null) {
+        this.paymentInvoiceOptions.set([]);
+        return of([] as readonly CustomerPaymentInvoiceOption[]);
+      }
+      return this.queries.options<CustomerPaymentInvoiceOption>('lookups/customer-payment-invoices', { customerId }).pipe(
+        tap((options) => this.paymentInvoiceOptions.set(options)),
+        catchError(() => {
+          this.paymentInvoiceOptions.set([]);
+          this.notify.error('Invoices for the selected customer could not be loaded.');
+          return of([] as readonly CustomerPaymentInvoiceOption[]);
+        }),
+      );
+    }),
+  );
+
+  constructor() {
+    this.isSales.set(this.route.snapshot.data['commerce'] === 'sales');
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      this.feature.set(params.get('feature') ?? (this.isSales() ? 'sales-invoices' : 'purchase-invoices'));
+      this.reset();
+      this.configure();
+      if (!this.isInvoice()) this.load({ page: 1, pageSize: 10 });
+      if (this.isInvoice() || this.isReturn()) this.loadLookups();
+    });
+  }
+
+  load = (query: DynamicTableQuery = this.query): void => {
+    this.query = query;
+    const prefix = this.isSales() ? 'sales' : 'purchase';
+    const endpoint = this.isReturn() ? `${prefix}-returns` : this.isPayment() ? `${this.isSales() ? 'customer' : 'supplier'}-payments` : this.isSales() ? 'sales' : 'purchases';
+    this.loading.set(true);
+    this.error.set(null);
+    this.queries.list<CommerceRecord>(endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => { this.rows.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
+      error: () => { this.error.set(`${this.title()} could not be loaded. Try again later.`); this.loading.set(false); },
+    });
+  };
+
+  headerReady = (value: Record<string, unknown>): void => { this.header.set(value); };
+  formValueChanged = (values: Record<string, unknown>): void => {
+    if (!this.isSales() || this.feature() !== 'customer-payments') return;
+    const value = values['customerId'];
+    const customerId = typeof value === 'number' ? value : typeof value === 'string' ? Number(value) : NaN;
+    const selectedCustomerId = Number.isSafeInteger(customerId) && customerId > 0 ? customerId : null;
+    if (selectedCustomerId !== this.paymentCustomerId.value) {
+      this.paymentInvoiceOptions.set([]);
+      this.selectedPaymentInvoiceId.set(null);
+    }
+    const invoiceValue = values['salesId'];
+    const invoiceId = typeof invoiceValue === 'number' ? invoiceValue : typeof invoiceValue === 'string' ? Number(invoiceValue) : NaN;
+    this.selectedPaymentInvoiceId.set(Number.isSafeInteger(invoiceId) && invoiceId > 0 ? invoiceId : null);
+    this.paymentCustomerId.next(selectedCustomerId);
+    this.setPaymentInvoiceDisabled(selectedCustomerId === null);
+  };
+  productSearchChanged = (value: string | ProductOption): void => {
+    if (typeof value !== 'string') {
+      this.productSearch.set(value);
+      if (typeof value.value === 'number' || typeof value.value === 'string') this.selectedProductChanged(value.value);
+      return;
+    }
+    this.productSearch.set(value);
+    this.draftProductId.set('');
+    this.draftRate.set('');
+    this.draftGst.set('');
+  };
+  productDisplayLabel = (product: ProductOption): string => {
+    const brand = product.brandName?.trim();
+    const company = product.companyName?.trim();
+    if (!brand && !company) {
+      const status = product.brandId === null ? 'Brand not assigned' : product.brandId ? 'Brand unavailable' : '';
+      return status ? `${product.label} - ${status}` : product.label;
+    }
+    return [product.label, brand, company && company.toLocaleLowerCase() !== brand?.toLocaleLowerCase() ? company : '']
+      .filter(Boolean)
+      .join(' - ');
+  };
+  selectedProductChanged = (id: number | string): void => {
+    const productId = Number(id);
+    this.draftProductId.set(Number.isSafeInteger(productId) && productId > 0 ? productId : '');
+    const product = this.productOptions().find((item) => Number(item.value) === productId);
+    this.productSearch.set(product ?? '');
+    const price = this.isSales() ? product?.sellingPrice : product?.purchasePrice;
+    this.draftRate.set(typeof price === 'number' && Number.isFinite(price) ? price : '');
+    this.draftGst.set(typeof product?.gstPercentage === 'number' && Number.isFinite(product.gstPercentage) ? product.gstPercentage : '');
+  };
+
+  catalogModeChanged = (enabled: boolean): void => {
+    this.useCatalogProduct.set(enabled);
+    this.productSearch.set('');
+    this.draftProductId.set('');
+    this.draftQuantity.set('');
+    this.draftRate.set('');
+    this.draftDiscount.set('');
+    this.draftGst.set('');
+  };
+
+  quantityChanged = (value: number | string | null): void => {
+    if (value === null || value === '') {
+      this.draftQuantity.set('');
+      return;
+    }
+    if (this.isSales() && !this.isReturn() && !this.useCatalogProduct()) {
+      this.draftQuantity.set(String(value));
+      return;
+    }
+    const quantity = typeof value === 'number' ? value : Number(value);
+    this.draftQuantity.set(Number.isFinite(quantity) ? quantity : '');
+  };
+
+  addLine = (): void => {
+    const productId = this.draftProductId();
+    const product = typeof productId === 'number'
+      ? this.productOptions().find((item) => Number(item.value) === productId)
+      : undefined;
+    const search = this.productSearch();
+    const customName = this.isSales() && !this.isReturn() && !this.useCatalogProduct() && typeof search === 'string' ? search.trim() : '';
+    const parsedQuantity = customName ? parseManualQuantity(this.draftQuantity()) : null;
+    const quantityInput = this.draftQuantity();
+    const quantity = customName
+      ? parsedQuantity?.quantity ?? NaN
+      : quantityInput === '' ? NaN : Number(quantityInput);
+    const quantityUnit = parsedQuantity?.unit ?? '';
+    const rate = this.draftRate();
+    const draftDiscount = this.draftDiscount();
+    const draftGst = this.draftGst();
+    const discount = draftDiscount === '' ? 0 : draftDiscount;
+    const gst = draftGst === '' ? 0 : draftGst;
+    if ((!product && !customName) || (this.isReturn() && !product) || (!this.isSales() && !product)
+      || !Number.isFinite(quantity) || quantity <= 0
+      || (!this.isReturn() && (rate === '' || !Number.isFinite(rate) || rate < 0))
+      || discount < 0 || discount > 100 || gst < 0 || gst > 100) {
+      this.notify.error('Check the product or item name, quantity, rate, discount, and GST values. Percentages must be between 0 and 100.');
+      return;
+    }
+    this.lines.update((items) => [...items, {
+      productId: product ? Number(product.value) : null,
+      productName: product ? this.productDisplayLabel(product) : customName,
+      quantityUnit,
+      quantity, rate: rate === '' ? 0 : rate, discountPercentage: discount, gstPercentage: gst,
+    }]);
+    this.productSearch.set(''); this.draftProductId.set(''); this.draftQuantity.set(''); this.draftRate.set(''); this.draftDiscount.set(''); this.draftGst.set('');
+  };
+
+  removeLine = (index: number): void => { this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index)); };
+
+  searchBarcode = (): void => {
+    const barcode = this.barcodeQuery().trim();
+    if (!barcode) return;
+    this.queries.byBarcode<ProductOption>(barcode).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (product) => {
+        this.productOptions.update((items) => items.some((item) => item.value === product.value) ? items : [...items, product]);
+        this.selectedProductChanged(Number(product.value));
+        this.addLine();
+        this.barcodeQuery.set('');
+      },
+      error: () => this.notify.error('No product matched that barcode.'),
+    });
+  };
+
+  submit = (): void => {
+    if (!this.canWrite() || this.saving()) return;
+    if (this.isInvoice() || this.isReturn() || this.isPayment()) {
+      const form = this.headerForm;
+      if (!form) { this.notify.error(`${this.isReturn() ? 'Return' : 'Invoice'} details are not ready.`); return; }
+      form.submit();
+      if (form.form.invalid) return;
+    }
+    const header = this.header();
+    if (!header) { this.notify.error('Complete the document details before submitting.'); return; }
+    const customerPhone = this.customerPhone().trim();
+    if (this.isSales() && this.isInvoice() && customerPhone && !isTenDigitPhoneNumber(customerPhone)) {
+      this.notify.error('Enter a 10-digit customer phone number.');
+      return;
+    }
+    this.saving.set(true);
+    if (this.isPayment()) { this.postPayment(header); return; }
+    if (this.lines().length === 0) { this.saving.set(false); this.notify.error('Add at least one product line.'); return; }
+    if (this.isReturn()) { this.postReturn(header); return; }
+    const paidAmount = this.paidAmountValue();
+    if (!Number.isFinite(paidAmount) || paidAmount < 0 || paidAmount > this.grandTotal()) {
+      this.saving.set(false);
+      this.notify.error('Enter a paid amount between zero and the invoice total.');
+      return;
+    }
+    const catalogLines = this.lines().filter((line): line is DraftLine & { productId: number } => line.productId !== null);
+    if (!this.isSales() && catalogLines.length !== this.lines().length) {
+      this.saving.set(false);
+      this.notify.error('Free-text items can only be added to sales invoices.');
+      return;
+    }
+    const purchasePayload: PurchaseInvoiceRequest = {
+      supplierId: Number(header['supplierId']), invoiceDate: String(header['invoiceDate']), supplierInvoiceNumber: String(header['supplierInvoiceNumber'] ?? ''),
+      lines: catalogLines.map((line) => ({ productId: line.productId, quantity: line.quantity, purchaseRate: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage })),
+      paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
+    };
+    const salesPayload: SalesInvoiceRequest = {
+      customerId: header['customerId'] == null || header['customerId'] === '' ? null : Number(header['customerId']), invoiceDate: String(header['invoiceDate']),
+      lines: this.lines().map((line) => ({
+        productId: line.productId, productName: line.productId === null ? line.productName : undefined,
+        quantityUnit: line.productId === null ? line.quantityUnit : undefined,
+        quantity: line.quantity, sellingPrice: line.rate, discountPercentage: line.discountPercentage, gstPercentage: line.gstPercentage,
+      })),
+      paidAmount, paymentMethod: this.paymentMethod(), notes: String(header['notes'] ?? ''),
+      customerName: this.customerName().trim() || null,
+      customerPhone: customerPhone || null,
+      customerEmail: this.customerEmail().trim() || null,
+      customerAddress: this.customerAddress().trim() || null,
+    };
+    if (this.isSales()) {
+      const receiptSnapshot = this.salesReceiptSnapshot(salesPayload);
+      this.sales.create(salesPayload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (invoice) => this.invoiceCreated(invoice, receiptSnapshot),
+        error: (error) => this.invoiceFailed(error),
+      });
+    } else {
+      this.service.create(purchasePayload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (invoice) => this.invoiceCreated(invoice),
+        error: (error) => this.invoiceFailed(error),
+      });
+    }
+  };
+
+  printInvoice = (record: CommerceRecord): void => {
+    const printWindow = this.isSales() ? this.receiptPrinter.openWindow() : null;
+    if (this.isSales() && !printWindow) { this.notify.error('Allow pop-ups to print the customer receipt.'); return; }
+    this.queries.invoice<InvoiceDetail>(this.isSales() ? 'sales' : 'purchases', record.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (invoice) => this.isSales() ? this.printCustomerReceipt(invoice, printWindow) : this.print(invoice),
+      error: () => { printWindow?.close(); this.notify.error('Invoice details could not be retrieved for printing.'); },
+    });
+  };
+
+  handleRowAction = (event: DynamicTableAction<CommerceRecord>): void => {
+    if (event.action === 'view') this.printInvoice(event.row);
+    if (event.action === 'history') this.showPaymentHistory(event.row);
+  };
+
+  private showPaymentHistory = (row: CommerceRecord): void => {
+    const invoiceId = Number(row[this.isSales() ? 'salesId' : 'purchaseId']);
+    if (!Number.isSafeInteger(invoiceId) || invoiceId <= 0) {
+      this.notify.error('Payment history is unavailable because the invoice reference is missing.');
+      return;
+    }
+
+    this.queries.paymentHistory<InvoicePaymentHistory>(`${this.isSales() ? 'customer' : 'supplier'}-payments`, invoiceId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (history) => this.dialog.open(PaymentHistoryDialogComponent, {
+          data: history,
+          width: '42rem',
+          maxWidth: 'calc(100vw - 2rem)',
+          autoFocus: 'first-tabbable',
+        }),
+        error: () => this.notify.error('Payment history could not be loaded.'),
+      });
+  };
+
+  print = (invoice: InvoiceDetail): void => {
+    const rows = (invoice.lines ?? []).map((line) => {
+      const rate = line.rate ?? line.sellingPrice ?? 0;
+      const discount = line.discountPercentage ?? 0;
+      const gst = line.gstPercentage ?? 0;
+      return [line.productName, line.quantity, this.money(rate), `${discount}%`, `${gst}%`, this.money(line.quantity * rate * (1 - discount / 100) * (1 + gst / 100))];
+    });
+    this.exports.toPdf(['Product', 'Qty', 'Rate', 'Discount', 'GST', 'Amount'], rows, invoice.invoiceNumber, `${this.isSales() ? 'Sales' : 'Purchase'} invoice ${invoice.invoiceNumber} · ${invoice.customerName ?? invoice.supplierName ?? invoice.partyName ?? ''} · ${formatUiDate(invoice.invoiceDate)}`);
+  };
+
+  printLatest = (invoice: InvoiceDetail): void => {
+    this.showPrintPrompt.set(false);
+    if (this.isSales()) {
+      const printWindow = this.receiptPrinter.openWindow();
+      if (!printWindow) { this.notify.error('Allow pop-ups to print the customer receipt.'); return; }
+      if (invoice.lines?.length) { this.printCustomerReceipt(invoice, printWindow); return; }
+      if (invoice.id) { this.fetchReceipt(invoice.id, printWindow); return; }
+      printWindow.close();
+      this.notify.error('The sales invoice needs an invoice ID before it can be printed.');
+      return;
+    }
+    if (invoice.lines?.length) { this.print(invoice); return; }
+    if (!invoice.id) { this.notify.error('The invoice was created but cannot be printed right now.'); return; }
+    this.printInvoice({ id: invoice.id });
+  };
+
+  private fetchReceipt = (id: number, printWindow: Window): void => {
+    this.queries.invoice<InvoiceDetail>('sales', id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (invoice) => this.printCustomerReceipt(invoice, printWindow),
+      error: () => { printWindow.close(); this.notify.error('Sales details could not be retrieved for receipt printing.'); },
+    });
+  };
+
+  private printCustomerReceipt = (invoice: InvoiceDetail, printWindow: Window | null): void => {
+    if (!printWindow) return;
+    const items = (invoice.lines ?? []).map((line) => ({
+      name: this.invoiceLineDisplayName(line),
+      quantity: line.quantity,
+      quantityUnit: line.quantityUnit,
+      unitPrice: line.rate ?? line.sellingPrice ?? 0,
+      discountPercentage: line.discountPercentage ?? 0,
+      gstPercentage: line.gstPercentage ?? 0,
+    }));
+    const subtotal = invoice.subtotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const discountTotal = invoice.discountTotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice * item.discountPercentage / 100, 0);
+    const taxTotal = invoice.taxAmount ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice * (1 - item.discountPercentage / 100) * item.gstPercentage / 100, 0);
+    const receipt: ThermalSalesReceipt = {
+      invoiceNumber: invoice.invoiceNumber || 'Sales receipt',
+      invoiceDate: invoice.invoiceDate,
+      customerName: invoice.customerName ?? invoice.partyName,
+      customerPhone: invoice.customerPhone,
+      items,
+      subtotal,
+      discountTotal,
+      taxTotal,
+      total: invoice.totalAmount,
+      paid: invoice.paidAmount,
+      balance: invoice.balanceAmount,
+      paymentMethod: invoice.paymentMethod,
+    };
+    this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
+  };
+
+  private invoiceLineDisplayName = (line: InvoiceLineDetail): string => {
+    const product = line.productId == null
+      ? undefined
+      : this.productOptions().find((option) => Number(option.value) === line.productId);
+    const brandName = line.brandName?.trim() || product?.brandName?.trim();
+    const companyName = line.companyName?.trim() || product?.companyName?.trim();
+    const suffix = [brandName, companyName && companyName.toLocaleLowerCase() !== brandName?.toLocaleLowerCase() ? companyName : '']
+      .filter(Boolean)
+      .join(' - ');
+    const name = line.productName.trim();
+    if (suffix) {
+      return name.toLocaleLowerCase().endsWith(` - ${suffix.toLocaleLowerCase()}`) ? name : `${name} - ${suffix}`;
+    }
+    if (line.brandId === null || product?.brandId === null) {
+      return name.toLocaleLowerCase().endsWith(' - brand not assigned') ? name : `${name} - Brand not assigned`;
+    }
+    if (line.brandId || product?.brandId) {
+      return name.toLocaleLowerCase().endsWith(' - brand unavailable') ? name : `${name} - Brand unavailable`;
+    }
+    return name;
+  };
+
+  private salesReceiptSnapshot = (request: SalesInvoiceRequest): InvoiceDetail => {
+    return {
+      invoiceNumber: '',
+      invoiceDate: request.invoiceDate,
+      customerName: request.customerName ?? undefined,
+      customerPhone: request.customerPhone ?? undefined,
+      lines: this.lines().map((line) => ({
+        productName: line.productName,
+        quantity: line.quantity,
+        quantityUnit: line.quantityUnit,
+        rate: line.rate,
+        discountPercentage: line.discountPercentage,
+        gstPercentage: line.gstPercentage,
+      })),
+      subtotal: this.subtotal(),
+      discountTotal: this.discountTotal(),
+      taxAmount: this.taxTotal(),
+      totalAmount: this.grandTotal(),
+      paidAmount: this.paidAmountValue(),
+      balanceAmount: this.balanceDue(),
+      paymentMethod: request.paymentMethod,
+    };
+  };
+
+  private invoiceCreated = (invoice: object | null | undefined, salesSnapshot?: InvoiceDetail): void => {
+    const response = invoice && typeof invoice === 'object' ? invoice as Partial<InvoiceDetail> : {};
+    const createdInvoice: InvoiceDetail = salesSnapshot ? {
+      ...salesSnapshot,
+      ...response,
+      invoiceNumber: response.invoiceNumber ?? salesSnapshot.invoiceNumber,
+      invoiceDate: response.invoiceDate ?? salesSnapshot.invoiceDate,
+      lines: response.lines?.length
+        ? response.lines.map((line, index) => ({
+          ...line,
+          productName: salesSnapshot.lines?.[index]?.productName ?? line.productName,
+        }))
+        : salesSnapshot.lines,
+      subtotal: response.subtotal ?? salesSnapshot.subtotal,
+      discountTotal: response.discountTotal ?? salesSnapshot.discountTotal,
+      taxAmount: response.taxAmount ?? salesSnapshot.taxAmount,
+      totalAmount: response.totalAmount ?? salesSnapshot.totalAmount,
+      paidAmount: response.paidAmount ?? salesSnapshot.paidAmount,
+      balanceAmount: response.balanceAmount ?? salesSnapshot.balanceAmount,
+      paymentMethod: response.paymentMethod ?? salesSnapshot.paymentMethod,
+    } : response as InvoiceDetail;
+    this.latestInvoice.set(createdInvoice);
+    this.showPrintPrompt.set(this.isSales());
+    this.notify.success(`${this.partyName()} invoice created. Stock levels have been updated.`);
+    this.saving.set(false);
+    this.header.set(null);
+    this.lines.set([]);
+    this.paidAmount.set('');
+    this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
+    this.clearCustomerDetails();
+    this.load({ page: 1, pageSize: 10 });
+  };
+
+  dismissPrintPrompt = (): void => { this.showPrintPrompt.set(false); };
+
+  private invoiceFailed = (error: unknown): void => {
+    this.saving.set(false);
+    const detail = this.apiErrorMessage(error);
+    this.notify.error(detail
+      ? `${this.partyName()} transaction failed: ${detail} Stock was not changed.`
+      : `${this.partyName()} transaction failed. No changes were made.`);
+  };
+
+  private apiErrorMessage = (error: unknown): string | null => {
+    if (!(error instanceof HttpErrorResponse)) return null;
+    if (typeof error.error === 'string') return error.error;
+    if (typeof error.error !== 'object' || error.error === null) return null;
+
+    const body = error.error as { errors?: unknown; detail?: unknown; title?: unknown };
+    if (typeof body.errors === 'object' && body.errors !== null) {
+      const messages = Object.values(body.errors as Record<string, unknown>)
+        .flatMap((value) => Array.isArray(value) ? value.filter((message): message is string => typeof message === 'string') : []);
+      if (messages.length) return messages.join(' ');
+    }
+    if (typeof body.detail === 'string') return body.detail;
+    if (typeof body.title === 'string') return body.title;
+    return null;
+  };
+
+  money = (value: number): string => { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value); };
+  private reset = (): void => {
+    this.paymentCustomerId.next(null);
+    this.paymentInvoiceOptions.set([]);
+    this.selectedPaymentInvoiceId.set(null);
+    this.rows.set([]);
+    this.totalCount.set(0);
+    this.lines.set([]);
+    this.productSearch.set('');
+    this.draftProductId.set('');
+    this.draftQuantity.set('');
+    this.draftRate.set('');
+    this.draftDiscount.set('');
+    this.draftGst.set('');
+    this.header.set(null);
+    this.latestInvoice.set(null);
+    this.showPrintPrompt.set(false);
+    this.useCatalogProduct.set(true);
+    this.paidAmount.set('');
+    this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
+    this.clearCustomerDetails();
+  };
+
+  private setPaymentInvoiceDisabled = (disabled: boolean): void => {
+    this.fields.update((fields) => fields.map((field) =>
+      field.name === 'salesId' && field.disabled !== disabled ? { ...field, disabled } : field,
+    ));
+  };
+
+  private configure = (): void => {
+    const status: DynamicTableColumn<CommerceRecord> = { key: 'paymentStatus', label: 'Payment status', type: 'status' };
+    if (this.isInvoice()) {
+      this.fields.set([
+        ...(this.isSales() ? [] : [{ name: 'supplierId', label: 'Supplier', type: 'select' as const, required: true, row: 1, columns: 3, columnSpan: 1, options: this.partyOptions() }]),
+        { name: 'invoiceDate', label: 'Invoice date', type: 'date', required: true, row: 1, columns: 3, columnSpan: 1, defaultValue: new Date().toISOString().slice(0, 10) },
+        ...(this.isSales() ? [] : [{ name: 'supplierInvoiceNumber', label: 'Supplier invoice no.', type: 'text' as const, required: true, row: 1, columns: 3, columnSpan: 1 }]),
+        { name: 'notes', label: 'Notes', type: 'textarea', row: 2, columns: 1, columnSpan: 1 },
+      ]);
+      this.columns.set([]);
+      return;
+    }
+    if (this.isReturn()) {
+      this.fields.set([
+        { name: this.isSales() ? 'salesId' : 'purchaseId', label: `${this.isSales() ? 'Sales' : 'Purchase'} invoice`, type: 'autocomplete', required: true, searchable: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${this.isSales() ? 'sales' : 'purchase'}-invoices`) },
+        { name: 'reason', label: 'Return reason', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1 },
+      ]);
+      this.columns.set([
+        { key: 'returnNumber', label: 'Return ref.', sortable: true }, { key: this.isSales() ? 'customerName' : 'supplierName', label: this.partyName(), sortable: true },
+        { key: 'invoiceNumber', label: 'Source invoice', sortable: true }, { key: 'returnedAt', label: 'Date', type: 'date' },
+        { key: 'totalAmount', label: 'Return value', type: 'currency' }, { key: 'status', label: 'Status', type: 'status' },
+      ]);
+      return;
+    }
+    if (this.isPayment()) {
+      const customerPayment = this.isSales();
+      this.fields.set([
+        { name: customerPayment ? 'customerId' : 'supplierId', label: this.partyName(), type: customerPayment ? 'autocomplete' : 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${customerPayment ? 'customer-payment-customers' : 'suppliers'}`), ...(customerPayment ? { clearOnChange: ['salesId'], searchable: true, validators: [selectedCustomerOptionValidator], validationMessages: { selectionRequired: 'Select a customer from the list.' } } : {}) },
+        { name: customerPayment ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, searchable: true, disabled: customerPayment, row: 1, columns: 2, columnSpan: 1, options$: customerPayment ? this.paymentInvoiceOptions$ : this.queries.options('lookups/purchase-invoices') },
+        { name: 'amount', label: 'Payment amount', type: 'number', required: true, row: 2, columns: 3, columnSpan: 1, validators: [Validators.min(0.01)] },
+        { name: 'paidAt', label: 'Payment date', type: 'date', required: true, row: 2, columns: 3, columnSpan: 1, defaultValue: new Date().toISOString().slice(0, 10) },
+        { name: 'method', label: 'Payment method', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options: this.paymentOptions(this.isSales()) },
+      ]);
+      this.columns.set([
+        { key: 'paymentNumber', label: 'Payment ref.', sortable: true }, { key: this.isSales() ? 'customerName' : 'supplierName', label: this.partyName(), sortable: true },
+        { key: 'invoiceNumber', label: 'Invoice', sortable: true }, { key: 'paidAt', label: 'Date', type: 'date' },
+        { key: 'amount', label: 'Amount', type: 'currency', sortable: true }, { key: 'method', label: 'Method' },
+      ]);
+      return;
+    }
+    this.fields.set([]);
+    this.columns.set([
+      { key: 'invoiceNumber', label: 'Invoice', sortable: true, filterable: true }, { key: this.isSales() ? 'customerName' : 'supplierName', label: this.partyName(), sortable: true, filterable: true },
+      { key: 'invoiceDate', label: 'Date', type: 'date', sortable: true }, { key: 'totalAmount', label: 'Total', type: 'currency', sortable: true },
+      { key: 'paidAmount', label: 'Paid', type: 'currency' }, { key: 'balanceAmount', label: 'Balance', type: 'currency' }, status,
+    ]);
+  };
+
+  private loadLookups = (): void => {
+    if (this.isInvoice() && !this.isSales()) {
+      this.queries.options('lookups/suppliers').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => { this.partyOptions.set(items); this.configure(); }, error: () => this.notify.error('Supplier options could not be loaded.') });
+    }
+    if (this.isSales()) {
+      this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (items) => {
+          if (items.length && items.some((product) =>
+            product.brandId === undefined
+              ? !product.brandName && !product.companyName
+              : product.brandId !== null && (!product.brandName || !product.companyName),
+          )) {
+            this.enrichSalesProductBrands(items);
+          } else {
+            this.productOptions.set(items);
+          }
+        },
+        error: () => this.notify.error('Product options could not be loaded.'),
+      });
+    } else {
+      this.queries.options<ProductOption>('lookups/products').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (items) => this.productOptions.set(items), error: () => this.notify.error('Product options could not be loaded.') });
+    }
+  };
+
+  private enrichSalesProductBrands = (options: readonly ProductOption[], page = 1, loaded: readonly ProductCatalogRecord[] = []): void => {
+    const pageSize = 200;
+    this.queries.list<ProductCatalogRecord>('products', { page, pageSize }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        const products = [...loaded, ...result.items];
+        if (products.length < result.totalCount) {
+          this.enrichSalesProductBrands(options, page + 1, products);
+          return;
+        }
+        if (products.some((product) => product.brandId != null && (!product.brandName || !product.companyName))) {
+          this.loadSalesBrandCatalog(options, products);
+        } else {
+          this.applySalesBrandDetails(options, products, []);
+        }
+      },
+      error: () => {
+        this.productOptions.set(options);
+        this.notify.error('Brand details could not be loaded. Check products.read permission.');
+      },
+    });
+  };
+
+  private loadSalesBrandCatalog = (
+    options: readonly ProductOption[],
+    products: readonly ProductCatalogRecord[],
+    page = 1,
+    loaded: readonly BrandCatalogRecord[] = [],
+  ): void => {
+    this.queries.list<BrandCatalogRecord>('brands', { page, pageSize: 200 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (result) => {
+        const brands = [...loaded, ...result.items];
+        if (brands.length < result.totalCount) {
+          this.loadSalesBrandCatalog(options, products, page + 1, brands);
+          return;
+        }
+        this.applySalesBrandDetails(options, products, brands);
+      },
+      error: () => {
+        this.applySalesBrandDetails(options, products, []);
+        this.notify.error('Brand names loaded, but company names could not be retrieved.');
+      },
+    });
+  };
+
+  private applySalesBrandDetails = (
+    options: readonly ProductOption[],
+    products: readonly ProductCatalogRecord[],
+    brands: readonly BrandCatalogRecord[],
+  ): void => {
+    const catalog = new Map(products.map((product) => [product.id, product]));
+    const brandCatalog = new Map(brands.map((brand) => [brand.id, brand]));
+    this.productOptions.set(options.map((option) => {
+      const product = catalog.get(Number(option.value));
+      const brandId = option.brandId ?? product?.brandId;
+      const brand = brandId == null ? undefined : brandCatalog.get(brandId);
+      return {
+        ...option,
+        brandId,
+        brandName: option.brandName || product?.brandName || brand?.name,
+        companyName: option.companyName || product?.companyName || brand?.companyName,
+      };
+    }));
+  };
+
+  private clearCustomerDetails = (): void => {
+    this.customerName.set('');
+    this.customerPhone.set('');
+    this.customerEmail.set('');
+    this.customerAddress.set('');
+  };
+
+  private postReturn = (header: Record<string, unknown>): void => {
+    const catalogLines = this.lines().filter((line): line is DraftLine & { productId: number } => line.productId !== null);
+    if (catalogLines.length !== this.lines().length) {
+      this.saving.set(false);
+      this.notify.error('Free-text items cannot be returned as stock products.');
+      return;
+    }
+    const request = { lines: catalogLines.map((line) => ({ productId: line.productId, quantity: line.quantity, reason: String(header['reason']) })) };
+    const result = this.isSales()
+      ? this.sales.returnItems({ salesId: Number(header['salesId']), ...request })
+      : this.service.returnItems({ purchaseId: Number(header['purchaseId']), ...request });
+    result.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.notify.success(`${this.isSales() ? 'Sales' : 'Purchase'} return recorded; stock updated.`); this.saving.set(false); this.header.set(null); this.lines.set([]); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.isSales() ? 'Sales' : 'Purchase'} return could not be recorded.`); },
+    });
+  };
+
+  private postPayment = (header: Record<string, unknown>): void => {
+    const method = header['method'] as 'Cash' | 'UPI' | 'Card' | 'Bank Transfer' | 'Credit';
+    const request = this.isSales()
+      ? this.sales.recordPayment({ customerId: Number(header['customerId']), salesId: Number(header['salesId']), amount: Number(header['amount']), method, paidAt: String(header['paidAt']) })
+      : this.service.recordPayment({ supplierId: Number(header['supplierId']), purchaseId: Number(header['purchaseId']), amount: Number(header['amount']), method, paidAt: String(header['paidAt']) });
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.notify.success(`${this.partyName()} payment recorded.`); this.saving.set(false); this.header.set(null); this.load({ page: 1, pageSize: 10 }); }, error: () => { this.saving.set(false); this.notify.error(`${this.partyName()} payment could not be recorded.`); },
+    });
+  };
+
+  private paymentOptions = (isSales: boolean): DynamicFormOption[] => { return (isSales ? ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit'] : ['Cash', 'UPI', 'Card', 'Bank Transfer', 'Credit']).map((value) => ({ label: value, value })); };
+}

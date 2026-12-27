@@ -1,0 +1,95 @@
+<header class="page-header"><div><p class="eyebrow">{{ isSales() ? (feature() === 'pos-billing' ? 'POINT OF SALE' : 'SALES & BILLING') : 'PURCHASES & SUPPLIERS' }}</p><h1>{{ title() }}</h1><p class="page-subtitle">{{ isInvoice() ? 'Create an invoice with product pricing, GST, payment, and stock updates.' : isReturn() ? 'Select the original invoice and enter the quantities being returned.' : isPayment() ? 'Record a supplier or customer payment against an open invoice.' : 'Search and review posted invoices.' }}</p></div>
+  @if (!isInvoice() && !isReturn() && !isPayment()) { <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button> }
+</header>
+
+@if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }}{{ invoice.invoiceNumber ? ' ' + invoice.invoiceNumber : '' }} created</strong><span>Stock levels and balances have been updated.</span></div>
+  @if (isSales() && showPrintPrompt()) {
+    <div class="print-prompt" role="group" aria-label="Print sales receipt">
+      <span>Would you like to print the receipt now?</span>
+      <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>print</mat-icon> Yes, print</button>
+      <button mat-button type="button" (click)="dismissPrintPrompt()">No, thanks</button>
+    </div>
+  } @else {
+    <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>{{ isSales() ? 'print' : 'picture_as_pdf' }}</mat-icon> {{ isSales() ? 'Print mini-printer receipt' : 'Print invoice PDF' }}</button>
+  }
+</section> }
+
+@if (isInvoice() || isReturn() || isPayment()) {
+  <section class="document-panel">
+    <div class="panel-heading"><div><span class="step-indicator">01</span><div><h2>{{ isInvoice() ? 'Invoice details' : isReturn() ? 'Return details' : 'Payment details' }}</h2><p>{{ isInvoice() ? 'Enter details and add lines, then post the invoice.' : isReturn() ? 'Enter the return details and lines, then post the return.' : isPayment() ? 'Enter payment details, then record the payment.' : 'Fill and validate the document header before posting.' }}</p></div></div></div>
+    <app-dynamic-form [fields]="fields()" [initialValue]="{ invoiceDate: today, paidAt: today }" [submitLabel]="header() ? 'Update details' : 'Validate details'" [showCancelButton]="false" [showSubmitButton]="!isInvoice() && !isReturn() && !isPayment()" (submitted)="headerReady($event)" (valueChanged)="formValueChanged($event)">
+      <div payment-summary class="invoice-payment-summary" [class.invoice-payment-summary-visible]="isSales() && isPayment() && selectedPaymentInvoice()" aria-live="polite">
+        @if (isSales() && isPayment()) {
+          @if (selectedPaymentInvoice(); as invoice) {
+            <div class="payment-total"><span>Bill amount</span><strong>{{ money(invoice.totalAmount) }}</strong></div>
+            <div class="payment-total balance-total"><span>Pending amount</span><strong>{{ money(invoice.balanceAmount) }}</strong></div>
+          }
+        }
+      </div>
+    </app-dynamic-form>
+    @if (isInvoice() && isSales()) {
+      <div class="customer-entry">
+        <div class="customer-entry-heading"><span class="step-indicator">02</span><div>
+          <h3>Customer details <span>(optional)</span></h3>
+          <p>A matching phone or email reuses an existing customer. For a new customer, enter a name and phone or email. Leave all fields blank for a walk-in sale.</p>
+        </div></div>
+        <div class="customer-fields">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Customer name</mat-label><input matInput [ngModel]="customerName()" (ngModelChange)="customerName.set($event)" maxlength="200" /></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Phone</mat-label><input matInput type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10-digit phone number" [ngModel]="customerPhone()" (ngModelChange)="customerPhone.set($event)" maxlength="10" pattern="[0-9]{10}" />@if (customerPhoneInvalid()) { <mat-error>Enter a 10-digit phone number.</mat-error> }</mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Email</mat-label><input matInput type="email" [ngModel]="customerEmail()" (ngModelChange)="customerEmail.set($event)" maxlength="320" /></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Address</mat-label><input matInput [ngModel]="customerAddress()" (ngModelChange)="customerAddress.set($event)" maxlength="1000" /></mat-form-field>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (isInvoice() || isReturn()) {
+    <section class="document-panel lines-panel">
+      <div class="panel-heading">
+        <div><span class="step-indicator">{{ isSales() && !isReturn() ? '03' : '02' }}</span><div><h2>{{ isReturn() ? 'Return lines' : 'Products and amounts' }}</h2><p>Review quantities and amounts before posting.</p></div></div>
+        @if (isSales() && !isReturn()) { <mat-checkbox [checked]="useCatalogProduct()" (change)="catalogModeChanged($event.checked)">Use catalog product</mat-checkbox> }
+      </div>
+      <div class="line-entry" [class.return-entry]="isReturn()">
+        @if (feature() === 'pos-billing') { <div class="barcode-entry"><mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Scan / enter barcode</mat-label><input matInput [ngModel]="barcodeQuery()" (ngModelChange)="barcodeQuery.set($event)" (keyup.enter)="searchBarcode()" /></mat-form-field><button mat-stroked-button type="button" (click)="searchBarcode()"><mat-icon>qr_code_scanner</mat-icon> Find</button></div> }
+        @if (isSales() && !isReturn() && !useCatalogProduct()) {
+          <mat-form-field appearance="outline" class="product-select" subscriptSizing="dynamic"><mat-label>Product name</mat-label><input matInput placeholder="e.g. Rope" [ngModel]="productSearch()" (ngModelChange)="productSearchChanged($event)" /></mat-form-field>
+        } @else {
+          <mat-form-field appearance="outline" class="product-select" subscriptSizing="dynamic">
+            <mat-label>Product</mat-label>
+            <input matInput placeholder="Search products" [ngModel]="productSearch()" (ngModelChange)="productSearchChanged($event)" [matAutocomplete]="productAuto" />
+            <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayProduct">
+              @for (product of filteredProductOptions(); track product.value) {
+                <mat-option [value]="product">{{ isSales() ? productDisplayLabel(product) : product.label }}@if (product.currentStock !== undefined) { · Available {{ product.currentStock }} }</mat-option>
+              }
+            </mat-autocomplete>
+          </mat-form-field>
+        }
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Quantity</mat-label><input matInput [type]="isSales() && !isReturn() && !useCatalogProduct() ? 'text' : 'number'" [placeholder]="isSales() && !isReturn() && !useCatalogProduct() ? 'e.g. 5M' : ''" min="0.001" [ngModel]="draftQuantity()" (ngModelChange)="quantityChanged($event)" /></mat-form-field>
+        @if (!isReturn()) { <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>{{ isSales() ? 'Selling price' : 'Purchase rate' }}</mat-label><input matInput type="number" min="0" [ngModel]="draftRate()" (ngModelChange)="draftRate.set($event ?? '')" /></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Discount %</mat-label><input matInput type="number" min="0" max="100" [ngModel]="draftDiscount()" (ngModelChange)="draftDiscount.set($event ?? '')" /></mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>GST %</mat-label><input matInput type="number" min="0" max="100" [ngModel]="draftGst()" (ngModelChange)="draftGst.set($event ?? '')" /></mat-form-field> }
+        <button mat-flat-button color="primary" type="button" (click)="addLine()" [disabled]="!canAddLine()"><mat-icon>add</mat-icon> Add line</button>
+      </div>
+      <div class="line-table-wrap"><table class="line-table"><thead><tr><th>Product</th><th>Qty</th>@if (!isReturn()) { <th>Rate</th><th>Discount</th><th>GST</th><th>Line total</th> }<th></th></tr></thead><tbody>
+        @for (line of lines(); track $index) { <tr><td>{{ line.productName }}</td><td>{{ line.quantity }}{{ line.quantityUnit ? ' ' + line.quantityUnit : '' }}</td>@if (!isReturn()) { <td>{{ money(line.rate) }}</td><td>{{ line.discountPercentage }}%</td><td>{{ line.gstPercentage }}%</td><td>{{ money(line.quantity * line.rate * (1 - line.discountPercentage / 100) * (1 + line.gstPercentage / 100)) }}</td> }<td><button mat-icon-button type="button" aria-label="Remove line" (click)="removeLine($index)"><mat-icon>close</mat-icon></button></td></tr> }
+        @if (!lines().length) { <tr><td [attr.colspan]="isReturn() ? 3 : 7" class="empty-lines">Add at least one product to continue.</td></tr> }
+      </tbody></table></div>
+      @if (isInvoice()) { <div class="totals"><span>Subtotal <strong>{{ money(subtotal()) }}</strong></span><span>Discount <strong>−{{ money(discountTotal()) }}</strong></span><span>GST <strong>{{ money(taxTotal()) }}</strong></span><span class="grand-total">Grand total <strong>{{ money(grandTotal()) }}</strong></span></div> }
+    </section>
+  }
+  @if (isInvoice() && lines().length) {
+    <section class="document-panel payment-panel">
+      <div class="panel-heading"><div><span class="step-indicator">{{ isSales() ? '04' : '03' }}</span><div><h2>Payment</h2><p>Confirm the invoice total, then enter what the customer pays now.</p></div></div></div>
+      <div class="payment-details">
+        <div class="payment-total"><span>Invoice total</span><strong>{{ money(grandTotal()) }}</strong></div>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Amount paid now</mat-label><input matInput type="number" min="0" step="0.01" [max]="grandTotal()" [ngModel]="paidAmount()" (ngModelChange)="paidAmount.set($event ?? '')" /></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Payment method</mat-label><mat-select [ngModel]="paymentMethod()" (ngModelChange)="paymentMethod.set($event)">@for (method of paymentMethods; track method) { <mat-option [value]="method">{{ method }}</mat-option> }</mat-select></mat-form-field>
+        <div class="payment-total balance-total"><span>Balance due</span><strong>{{ money(balanceDue()) }}</strong></div>
+      </div>
+    </section>
+  }
+  <div class="submit-row"><span class="permission-note">{{ !canWrite() ? 'Your account is not authorized to submit this document.' : isInvoice() ? 'Post invoice to validate and save.' : 'Review the details before posting.' }}</span><button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="!canWrite() || saving() || (!isInvoice() && !header()) || ((isInvoice() || isReturn()) && !lines().length)"><mat-icon>{{ saving() ? 'hourglass_top' : 'task_alt' }}</mat-icon>{{ saving() ? 'Submitting…' : isInvoice() ? 'Post invoice' : isReturn() ? 'Post return' : 'Record payment' }}</button></div>
+  @if (!isInvoice()) { <section class="history-panel"><div class="panel-heading"><div><h2>{{ title() }} history</h2><p>{{ totalCount() }} posted records</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-' + feature() + '-history'" (queryChange)="load($event)" (rowAction)="handleRowAction($event)" /></section> }
+} @else {
+  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>{{ totalCount() }} documents · {{ isSales() ? 'View prints the purchased-items receipt on the configured thermal paper width.' : 'View opens a printable invoice PDF.' }}</p></div></div><app-dynamic-table [columns]="columns()" [rows]="rows()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" (rowAction)="handleRowAction($event)" /></section>
+}

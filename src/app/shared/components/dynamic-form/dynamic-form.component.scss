@@ -1,0 +1,14 @@
+:host { display: block; }
+.dynamic-form { display: grid; gap: .8rem; }
+.form-row { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); gap: .8rem; }
+.form-field { min-width: 0; }
+.full-width { width: 100%; }
+.textarea-field ::ng-deep .mat-mdc-form-field-infix { min-height: 0; padding-block: .5rem; }
+.textarea-field textarea { display: block; width: 100%; min-height: 4.1rem; line-height: 1.4; resize: vertical; }
+.radio-field, .file-field { display: grid; gap: .55rem; padding: .35rem 0; }
+.field-label { color: var(--text-secondary); font-size: .85rem; font-weight: 600; }
+mat-radio-group { display: flex; flex-wrap: wrap; gap: .75rem 1rem; }
+.file-field input { width: 100%; padding: .7rem; border: 1px dashed var(--border); border-radius: .65rem; background: var(--surface-subtle); }
+.field-error { color: #b42318; font-size: .75rem; }
+.form-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .65rem; padding-top: .5rem; }
+@media (max-width: 760px) { .form-row { grid-template-columns: minmax(0, 1fr); } .form-field { grid-column: 1 / -1 !important; } }
