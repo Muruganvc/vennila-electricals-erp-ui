@@ -31,6 +31,7 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   readonly selectionChange = output<readonly T[]>();
 
   readonly searchTerm = signal('');
+  readonly appliedSearchTerm = signal('');
   readonly pageIndex = signal(0);
   readonly pageSize = signal(10);
   readonly hiddenColumns = signal<string[]>([]);
@@ -93,7 +94,17 @@ export class DynamicTableComponent<T extends object> implements OnInit {
 
   setSearch = (value: string): void => {
     this.searchTerm.set(value);
+    if (!this.serverSide()) {
+      this.pageIndex.set(0);
+      this.appliedSearchTerm.set(value.trim());
+      this.emitQuery();
+    }
+  };
+
+  applySearch = (event: Event): void => {
+    event.preventDefault();
     this.pageIndex.set(0);
+    this.appliedSearchTerm.set(this.searchTerm().trim());
     this.emitQuery();
   };
 
@@ -140,7 +151,13 @@ export class DynamicTableComponent<T extends object> implements OnInit {
 
   isSelected = (row: T): boolean => { return this.selected().has(row); };
   pageIsSelected = (): boolean => { return this.displayRows().length > 0 && this.displayRows().every((row) => this.isSelected(row)); };
-  action = (action: RowAction, row: T): void => { this.rowAction.emit({ action, row }); };
+  action = (action: RowAction, row: T): void => {
+    this.rowAction.emit({ action, row });
+    if (action === 'view' || action === 'edit') {
+      const pageContent = this.elementRef.nativeElement.closest<HTMLElement>('.page-content');
+      if (pageContent) requestAnimationFrame(() => pageContent.scrollTo({ top: 0, behavior: 'smooth' }));
+    }
+  };
 
   exportExcel = (): void => {
     const rows = this.rows().map((row) => Object.fromEntries(this.visibleColumns().map((column) => [
@@ -156,7 +173,7 @@ export class DynamicTableComponent<T extends object> implements OnInit {
       page: this.pageIndex() + 1,
       pageSize: this.pageSize(),
       ...(sort ? { sortBy: sort.key, sortDirection: sort.direction } : {}),
-      ...(this.searchTerm() ? { search: this.searchTerm() } : {}),
+      ...(this.appliedSearchTerm() ? { search: this.appliedSearchTerm() } : {}),
     });
   };
 }
