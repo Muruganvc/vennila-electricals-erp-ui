@@ -8,9 +8,10 @@ import { ConfirmationService } from '../../../shared/services/confirmation.servi
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DynamicFormComponent } from '../../../shared/components/dynamic-form/dynamic-form.component';
-import { DynamicFormField } from '../../../shared/components/dynamic-form/dynamic-form.models';
+import { DynamicFormField, DynamicFormOption } from '../../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../../shared/components/dynamic-table/dynamic-table.component';
 import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from '../../../shared/components/dynamic-table/dynamic-table.models';
+import { selectedNumericOptionValidator } from '../../../shared/utils/form-validators';
 import { Product, ProductRequest } from './product.models';
 import { ProductService } from './product.service';
 
@@ -31,11 +32,16 @@ export class ProductsPageComponent {
   readonly formMode = signal<'add' | 'edit'>('add');
   readonly readonlyMode = signal(false);
   readonly selectedProduct = signal<Product | null>(null);
+  readonly categoryOptions = signal<readonly DynamicFormOption[]>([]);
   readonly formFields = computed(() => {
     const editing = this.selectedProduct() !== null;
-    return this.baseFormFields.map((field) => field.name === 'openingStock'
-      ? { ...field, label: editing ? 'Opening stock (new products only)' : 'Opening stock', disabled: editing }
-      : field);
+    return this.baseFormFields.map((field) => {
+      if (field.name === 'openingStock')
+        return { ...field, label: editing ? 'Opening stock (new products only)' : 'Opening stock', disabled: editing };
+      if (field.name === 'categoryId')
+        return { ...field, options: this.categoryOptions() };
+      return field;
+    });
   });
   readonly rowActions = computed<readonly RowAction[]>(() => [
     'view',
@@ -61,13 +67,15 @@ export class ProductsPageComponent {
   private readonly confirmation = inject(ConfirmationService);
   private readonly notifications = inject(NotificationService);
   private readonly destroyRef = inject(DestroyRef);
+  private activeCategoryBrandId: number | null = null;
+  private categoryOptionsRequest = 0;
 
   constructor() {
     this.baseFormFields = [
       { name: 'productCode', label: 'Product code', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(32)] },
       { name: 'productName', label: 'Product name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(120)] },
-      { name: 'categoryId', label: 'Category', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('categories') },
-      { name: 'brandId', label: 'Brand / company', type: 'select', row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('brands') },
+      { name: 'brandId', label: 'Brand / company', type: 'autocomplete', searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a brand or company from the list.' }, clearOnChange: ['categoryId'], row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('brands') },
+      { name: 'categoryId', label: 'Category', type: 'autocomplete', required: true, searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a category from the list.' }, row: 2, columns: 3, columnSpan: 1 },
       { name: 'unitId', label: 'Unit', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('units') },
       { name: 'barcode', label: 'Barcode', type: 'text', row: 3, columns: 3, columnSpan: 1 },
       { name: 'hsnCode', label: 'HSN code', type: 'text', row: 3, columns: 3, columnSpan: 1 },
@@ -103,6 +111,8 @@ export class ProductsPageComponent {
     this.formMode.set('add');
     this.readonlyMode.set(false);
     this.formOpen.set(true);
+    this.activeCategoryBrandId = null;
+    this.loadCategoryOptions(null);
   };
 
   handleAction = (event: DynamicTableAction<Product>): void => {
@@ -120,6 +130,15 @@ export class ProductsPageComponent {
     this.formMode.set(event.action === 'view' ? 'edit' : 'edit');
     this.readonlyMode.set(event.action === 'view');
     this.formOpen.set(true);
+    this.activeCategoryBrandId = typeof event.row.brandId === 'number' ? event.row.brandId : null;
+    this.loadCategoryOptions(this.activeCategoryBrandId);
+  };
+
+  handleFormValueChange = (value: Record<string, unknown>): void => {
+    const brandId = typeof value['brandId'] === 'number' ? value['brandId'] : null;
+    if (brandId === this.activeCategoryBrandId) return;
+    this.activeCategoryBrandId = brandId;
+    this.loadCategoryOptions(brandId);
   };
 
   initialValue = (): Record<string, unknown> => {
@@ -160,4 +179,20 @@ export class ProductsPageComponent {
   };
 
   closeForm = (): void => { this.formOpen.set(false); this.selectedProduct.set(null); };
+
+  private loadCategoryOptions = (brandId: number | null): void => {
+    const requestId = ++this.categoryOptionsRequest;
+    this.categoryOptions.set([]);
+    if (brandId === null) return;
+
+    this.productService.categoriesForBrand(brandId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (options) => {
+        if (requestId === this.categoryOptionsRequest) this.categoryOptions.set(options);
+      },
+      error: () => {
+        if (requestId === this.categoryOptionsRequest)
+          this.notifications.error('Categories for the selected brand could not be loaded.');
+      },
+    });
+  };
 }

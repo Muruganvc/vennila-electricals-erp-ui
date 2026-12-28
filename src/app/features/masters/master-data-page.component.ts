@@ -134,14 +134,17 @@ export class MasterDataPageComponent {
 
   initialValue = (): Record<string, unknown> => {
     const selected = this.selected();
-    return selected ? { ...selected, status: String(selected['status']).toLowerCase() === 'active' } : { status: true };
+    return selected
+      ? { ...selected, categoryIds: selected['categoryIds'] ?? [], status: String(selected['status']).toLowerCase() === 'active' }
+      : { status: true, ...(this.definition()?.endpoint === 'brands' ? { categoryIds: [] } : {}) };
   };
   closeForm = (): void => { this.formOpen.set(false); this.selected.set(null); };
 
   private loadDynamicOptions = (definition: MasterDefinition): void => {
-    if (!definition.fields.some((item) => item.name === 'categoryId')) return;
+    if (!definition.fields.some((item) => item.name === 'categoryId' || item.name === 'categoryIds')) return;
     this.masterData.options('lookups/categories').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (options) => this.fields.set(definition.fields.map((item) => item.name === 'categoryId' ? { ...item, options } : item)),
+      next: (options) => this.fields.set(definition.fields.map((item) =>
+        item.name === 'categoryId' || item.name === 'categoryIds' ? { ...item, options } : item)),
       error: () => this.notifications.error('Category options could not be loaded.'),
     });
   };

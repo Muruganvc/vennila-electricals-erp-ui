@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ValidatorFn, Validators } from '@angular/forms';
+import { Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +29,7 @@ import { CommerceQueryService } from '../commerce/commerce-query.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/services/thermal-receipt-print.service';
 import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
+import { selectedNumericOptionValidator } from '../../shared/utils/form-validators';
 import { InvoicePaymentHistory, PaymentHistoryDialogComponent } from './payment-history-dialog.component';
 
 interface ProductOption extends DynamicFormOption {
@@ -77,12 +78,6 @@ interface DraftLine { productId: number | null; productName: string; quantity: n
 interface InvoiceLineDetail { productId?: number | null; productName: string; quantityUnit?: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
 interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
 interface CustomerPaymentInvoiceOption extends DynamicFormOption { totalAmount: number; balanceAmount: number; }
-
-const selectedCustomerOptionValidator: ValidatorFn = (control) => {
-  const value = control.value;
-  if (value === null || value === undefined || value === '') return null;
-  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? null : { selectionRequired: true };
-};
 
 const LABELS: Record<string, string> = {
   'purchase-entry': 'Purchase entry', 'purchase-invoices': 'Purchase invoices', 'purchase-returns': 'Purchase returns', 'supplier-payments': 'Supplier payments',
@@ -681,7 +676,7 @@ export class CommercePageComponent {
     if (this.isPayment()) {
       const customerPayment = this.isSales();
       this.fields.set([
-        { name: customerPayment ? 'customerId' : 'supplierId', label: this.partyName(), type: customerPayment ? 'autocomplete' : 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${customerPayment ? 'customer-payment-customers' : 'suppliers'}`), ...(customerPayment ? { clearOnChange: ['salesId'], searchable: true, validators: [selectedCustomerOptionValidator], validationMessages: { selectionRequired: 'Select a customer from the list.' } } : {}) },
+        { name: customerPayment ? 'customerId' : 'supplierId', label: this.partyName(), type: customerPayment ? 'autocomplete' : 'select', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.queries.options(`lookups/${customerPayment ? 'customer-payment-customers' : 'suppliers'}`), ...(customerPayment ? { clearOnChange: ['salesId'], searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a customer from the list.' } } : {}) },
         { name: customerPayment ? 'salesId' : 'purchaseId', label: 'Invoice / reference', type: 'autocomplete', required: true, searchable: true, disabled: customerPayment, row: 1, columns: 2, columnSpan: 1, options$: customerPayment ? this.paymentInvoiceOptions$ : this.queries.options('lookups/purchase-invoices') },
         { name: 'amount', label: 'Payment amount', type: 'number', required: true, row: 2, columns: 3, columnSpan: 1, validators: [Validators.min(0.01)] },
         { name: 'paidAt', label: 'Payment date', type: 'date', required: true, row: 2, columns: 3, columnSpan: 1, defaultValue: new Date().toISOString().slice(0, 10) },

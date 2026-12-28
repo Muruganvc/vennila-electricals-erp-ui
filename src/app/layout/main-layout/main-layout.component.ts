@@ -140,9 +140,9 @@ export class MainLayoutComponent {
       },
       error: () => {
         this.pendingGuestOrderCountLoading = false;
-        if (this.pendingGuestOrderCountRefreshFailed) return;
+        if (!initial || this.pendingGuestOrderCountRefreshFailed) return;
         this.pendingGuestOrderCountRefreshFailed = true;
-        this.notifications.error(initial ? 'Pending guest orders could not be loaded.' : 'Pending guest orders could not be refreshed.');
+        this.notifications.error('Pending guest orders could not be loaded.');
       },
     });
   };

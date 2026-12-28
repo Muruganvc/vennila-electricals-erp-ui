@@ -1,6 +1,7 @@
 import { Validators } from '@angular/forms';
 import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableColumn } from '../../shared/components/dynamic-table/dynamic-table.models';
+import { selectedNumericOptionValidator } from '../../shared/utils/form-validators';
 import { TEN_DIGIT_PHONE_NUMBER_PATTERN } from '../../shared/utils/phone-number';
 import { MasterDefinition, MasterRecord } from './master-data.models';
 
@@ -23,12 +24,12 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
   subcategories: {
     title: 'Subcategories', singular: 'Subcategory', endpoint: 'subcategories', permission: 'subcategories',
     columns: columns({ key: 'name', label: 'Subcategory', sortable: true, filterable: true }, { key: 'categoryName', label: 'Category', sortable: true }, { key: 'description', label: 'Description' }, statusColumn),
-    fields: [field('name', 'Subcategory name', 'text', 1, 2, { required: true }), field('categoryId', 'Parent category', 'select', 1, 2, { required: true, options$: undefined }), field('description', 'Description', 'textarea', 2, 1), activeField],
+    fields: [field('name', 'Subcategory name', 'text', 1, 2, { required: true }), field('categoryId', 'Parent category', 'autocomplete', 1, 2, { required: true, searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a parent category from the list.' } }), field('description', 'Description', 'textarea', 2, 1), activeField],
   },
   brands: {
     title: 'Brands / Companies', singular: 'Brand', endpoint: 'brands', permission: 'brands',
     columns: columns({ key: 'name', label: 'Brand', sortable: true, filterable: true }, { key: 'companyName', label: 'Company' }, { key: 'contactNumber', label: 'Contact' }, statusColumn),
-    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), phoneField('contactNumber', 'Contact number', 2, 2), activeField],
+    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), phoneField('contactNumber', 'Contact number', 2, 2), field('categoryIds', 'Allowed categories', 'select', 3, 2, { multiple: true }), activeField],
   },
   units: {
     title: 'Units', singular: 'Unit', endpoint: 'units', permission: 'units',

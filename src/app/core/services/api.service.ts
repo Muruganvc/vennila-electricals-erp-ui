@@ -1,15 +1,17 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { SILENT_HTTP_ERRORS } from '../http/http-context.tokens';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/$/, '');
 
-  get = <T>(path: string, params?: Record<string, string | number | boolean | null | undefined>): Observable<T> => {
-    return this.http.get<T>(this.url(path), { params: this.toParams(params), withCredentials: true });
+  get = <T>(path: string, params?: Record<string, string | number | boolean | null | undefined>, silentErrors = false): Observable<T> => {
+    const context = silentErrors ? new HttpContext().set(SILENT_HTTP_ERRORS, true) : undefined;
+    return this.http.get<T>(this.url(path), { params: this.toParams(params), withCredentials: true, context });
   };
 
   getBlob = (path: string): Observable<Blob> => {

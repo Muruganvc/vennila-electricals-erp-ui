@@ -18,11 +18,11 @@ export class GuestOrderService {
   };
 
   list = (page: number, pageSize: number): Observable<PageResponse<GuestOrder>> => {
-    return this.api.get<PageResponse<GuestOrder>>('guest-orders', { page, pageSize });
+    return this.api.get<PageResponse<GuestOrder>>('guest-orders', { page, pageSize }, true);
   };
 
   refreshPendingCount = (): Observable<number> => {
-    return this.api.get<number>('guest-orders/pending-count').pipe(
+    return this.api.get<number>('guest-orders/pending-count', undefined, true).pipe(
       tap((count) => this.pendingCount.set(count)),
     );
   };

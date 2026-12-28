@@ -28,6 +28,10 @@ export class ProductService {
     return this.api.get<readonly DynamicFormOption[]>(`lookups/${kind}`);
   };
 
+  categoriesForBrand = (brandId: number): Observable<readonly DynamicFormOption[]> => {
+    return this.api.get<readonly DynamicFormOption[]>(`lookups/brands/${brandId}/categories`);
+  };
+
   private body = (request: ProductRequest, image?: File | null): ProductRequest | FormData => {
     if (!image) return request;
     const formData = new FormData();

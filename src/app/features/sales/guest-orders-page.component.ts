@@ -57,6 +57,7 @@ export class GuestOrdersPageComponent {
         this.loading.set(false);
       },
       error: () => {
+        if (automatic) return;
         this.error.set('Guest order requests could not be loaded. Try again later.');
         this.loading.set(false);
       },
