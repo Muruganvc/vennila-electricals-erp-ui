@@ -25,7 +25,7 @@ export class LoginComponent {
   readonly error = signal<string | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
     email: [environment.demoAuthEnabled ? environment.demoCredentials.email : '', [Validators.required, Validators.email]],
-    password: [environment.demoAuthEnabled ? environment.demoCredentials.password : '', [Validators.required, Validators.minLength(8)]],
+    password: [environment.demoAuthEnabled ? environment.demoCredentials.password : '', [Validators.required, Validators.minLength(3)]],
   });
 
   private readonly auth = inject(AuthService);
