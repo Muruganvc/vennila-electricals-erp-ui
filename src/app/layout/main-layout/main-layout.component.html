@@ -34,7 +34,14 @@
         <span class="profile-content"><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span><span class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user' }}</span><mat-icon>expand_more</mat-icon></span>
       </button>
     </div>
-    <div class="sidebar-version" [attr.title]="sidebarCollapsed() && !isMobile() ? 'Connected to workspace' : null"><span class="online-dot"></span><span>Connected to workspace</span></div>
+    <div class="sidebar-version" aria-label="Connected to workspace" [attr.title]="sidebarCollapsed() && !isMobile() ? 'Connected to workspace' : null">
+      <div class="connection-dots" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </div>
+    </div>
+    <div class="sidebar-version" [attr.aria-label]="'Time using this session: ' + auth.sessionElapsedTime()">
+      <mat-icon class="session-duration-icon">timer</mat-icon><span>Duration {{ auth.sessionElapsedTime() }}</span>
+    </div>
   </mat-sidenav>
 
   <mat-sidenav-content class="content-shell" [class.sidebar-collapsed]="sidebarCollapsed() && !isMobile()">
