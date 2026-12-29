@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { NotificationService } from '../../../core/services/notification.service';
 import { environment } from '../../../../environments/environment';
 
 @Component({
@@ -32,6 +33,7 @@ export class LoginComponent {
   });
 
   private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -41,7 +43,7 @@ export class LoginComponent {
     this.submitting.set(true);
     this.error.set(null);
     this.auth.login(this.form.getRawValue()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.router.navigateByUrl('/dashboard'),
+      next: (session) => this.router.navigateByUrl(session.mustChangePassword ? '/administration/change-password' : '/dashboard'),
       error: () => { this.error.set('Sign-in failed. Check your credentials or contact your administrator.'); this.submitting.set(false); },
     });
   };
@@ -55,11 +57,11 @@ export class LoginComponent {
         this.error.set(null);
         this.resetRequestOpen.set(false);
         this.resetSubmitting.set(false);
-        window.alert(response.message);
+        this.notifications.info(response.message);
       },
       error: () => {
         this.resetSubmitting.set(false);
-        window.alert('The reset request could not be submitted. Please try again.');
+        this.notifications.error('The reset request could not be submitted. Please try again.');
       },
     });
   };

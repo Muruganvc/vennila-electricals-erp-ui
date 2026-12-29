@@ -75,7 +75,7 @@ function parseManualQuantity(value: number | string): { quantity: number; unit: 
 }
 interface CommerceRecord extends Record<string, unknown> { id: number; }
 interface DraftLine { productId: number | null; productName: string; quantity: number; quantityUnit: string; rate: number; discountPercentage: number; gstPercentage: number; }
-interface InvoiceLineDetail { productId?: number | null; productName: string; quantityUnit?: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; }
+interface InvoiceLineDetail { productId?: number | null; productName: string; quantityUnit?: string; brandId?: number | null; brandName?: string; companyName?: string; quantity: number; rate?: number; sellingPrice?: number; discountPercentage?: number; gstPercentage?: number; taxAmount?: number; }
 interface InvoiceDetail { id?: number; invoiceNumber: string; invoiceDate: string; partyName?: string; supplierName?: string; customerName?: string; customerPhone?: string; lines?: InvoiceLineDetail[]; subtotal?: number; discountTotal?: number; taxAmount?: number; totalAmount: number; paidAmount: number; balanceAmount: number; paymentMethod?: string; }
 interface CustomerPaymentInvoiceOption extends DynamicFormOption { totalAmount: number; balanceAmount: number; }
 
@@ -491,6 +491,7 @@ export class CommercePageComponent {
       unitPrice: line.rate ?? line.sellingPrice ?? 0,
       discountPercentage: line.discountPercentage ?? 0,
       gstPercentage: line.gstPercentage ?? 0,
+      taxAmount: line.taxAmount,
     }));
     const subtotal = invoice.subtotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const discountTotal = invoice.discountTotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice * item.discountPercentage / 100, 0);

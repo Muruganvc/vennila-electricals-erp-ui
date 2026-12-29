@@ -269,3 +269,4 @@ button:not(.mat-mdc-icon-button) {
 @keyframes connection-node-pulse { 0%, 16% { background: #43d69d; box-shadow: 0 0 .35rem #43d69d; } 17%, 100% { background: #123e42; box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { .connection-dots i { animation: none; } }
 .sidebar.collapsed .connection-dots i:nth-child(n + 5) { display: none; }
+.password-reset-pending-action { color: var(--warning-text) !important; background: var(--warning-surface-soft) !important; }

@@ -17,6 +17,7 @@ export class AuthService {
   private readonly accessTokenState = signal<string | null>(null);
   private readonly userState = signal<AuthUser | null>(null);
   private readonly demoSessionState = signal(false);
+  private readonly mustChangePasswordState = signal(false);
   private refreshRequest?: Observable<boolean>;
   private inactivityTimer?: number;
   private sessionDurationTimer?: number;
@@ -27,6 +28,7 @@ export class AuthService {
   readonly isAuthenticated = computed(() => this.accessTokenState() !== null);
   readonly accessToken = this.accessTokenState.asReadonly();
   readonly isDemoSession = this.demoSessionState.asReadonly();
+  readonly mustChangePassword = this.mustChangePasswordState.asReadonly();
   readonly sessionElapsedTime = signal<string | null>(null);
 
   constructor() {
@@ -52,6 +54,7 @@ export class AuthService {
         const session: AuthSession = {
           accessToken: 'development-only-session',
           expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
+          mustChangePassword: false,
           user: {
             id: 1,
             displayName: 'Demo Administrator',
@@ -114,6 +117,8 @@ export class AuthService {
     );
   };
 
+  completePasswordChange = (session: AuthSession): void => this.acceptSession(session);
+
   requestPasswordReset = (email: string): Observable<{ message: string }> =>
     this.api.post<{ message: string }, { email: string }>('auth/password-reset-request', { email });
 
@@ -135,6 +140,7 @@ export class AuthService {
     this.accessTokenState.set(null);
     this.userState.set(null);
     this.demoSessionState.set(false);
+    this.mustChangePasswordState.set(false);
   };
 
   private acceptSession = (session: AuthSession, demo = false): void => {
@@ -142,6 +148,7 @@ export class AuthService {
     this.accessTokenState.set(session.accessToken);
     this.userState.set(session.user);
     this.demoSessionState.set(demo);
+    this.mustChangePasswordState.set(session.mustChangePassword);
     if (isNewSession) {
       this.sessionStartedAt = Date.now();
       this.resetInactivityTimer();

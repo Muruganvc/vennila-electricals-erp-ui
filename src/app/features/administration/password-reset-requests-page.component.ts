@@ -15,6 +15,7 @@ import { NotificationService } from '../../core/services/notification.service';
 })
 export class PasswordResetRequestsPageComponent {
   readonly requests = signal<readonly PasswordResetRequestRecord[]>([]);
+  readonly resetResult = signal<{ userName: string; defaultPassword: string } | null>(null);
   readonly loading = signal(false);
   readonly resettingUserId = signal<number | null>(null);
   readonly service = inject(AdministrationService);
@@ -37,7 +38,10 @@ export class PasswordResetRequestsPageComponent {
     this.resettingUserId.set(request.userId);
     this.service.resetUserPassword(request.userId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (result) => {
-        window.alert(`Password reset to ${result.defaultPassword}`);
+        this.resetResult.set({
+          userName: request.userName || request.email || 'User',
+          defaultPassword: result.defaultPassword,
+        });
         this.resettingUserId.set(null);
         this.load();
       },

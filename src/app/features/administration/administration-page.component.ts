@@ -2,10 +2,10 @@ import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signa
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
-import { Observable, finalize } from 'rxjs';
+import { Observable, finalize, timer } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { CompanyProfile, CompanyProfileService } from '../../core/services/company-profile.service';
 import { NotificationService } from '../../core/services/notification.service';
@@ -75,6 +75,7 @@ export class AdministrationPageComponent {
   ];
   readonly companyFormOpen = signal(false);
   readonly records = signal<readonly AdminRecord[]>([]);
+  readonly passwordResetPendingUserIds = signal<ReadonlySet<number>>(new Set());
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly backupRunning = signal(false);
@@ -96,19 +97,22 @@ export class AdministrationPageComponent {
     ];
   });
   readonly passwordFields: readonly DynamicFormField[] = [
-    { name: 'currentPassword', label: 'Current password', type: 'password', required: true, row: 1, columns: 1, columnSpan: 1, validators: [Validators.minLength(8)] },
-    { name: 'newPassword', label: 'New password', type: 'password', required: true, row: 2, columns: 2, columnSpan: 1, validators: [Validators.minLength(12)] },
+    { name: 'currentPassword', label: 'Current password', type: 'password', required: true, row: 1, columns: 1, columnSpan: 1 },
+    { name: 'newPassword', label: 'New password', type: 'password', required: true, row: 2, columns: 2, columnSpan: 1, validators: [Validators.minLength(12)], validationMessages: { minlength: 'New password must be at least 12 characters.' } },
     { name: 'confirmPassword', label: 'Confirm new password', type: 'password', required: true, row: 2, columns: 2, columnSpan: 1, validators: [passwordMatches], validationMessages: { passwordMismatch: 'Passwords must match.' } },
   ];
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
 
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly service = inject(AdministrationService);
   private readonly companyService = inject(CompanyProfileService);
   readonly auth = inject(AuthService);
   private readonly notify = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
+  private passwordResetRequestsLoading = false;
+  private passwordResetRequestErrorReported = false;
 
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -116,10 +120,20 @@ export class AdministrationPageComponent {
       this.feature.set(feature);
       this.records.set([]); this.error.set(null); this.formOpen.set(false);
       this.companyFormOpen.set(false);
-      if (defs[feature]) { this.setupFields(defs[feature]); this.load({ page: 1, pageSize: 10 }); }
+      this.passwordResetPendingUserIds.set(new Set());
+      if (defs[feature]) {
+        this.setupFields(defs[feature]);
+        this.load({ page: 1, pageSize: 10 });
+        if (feature === 'users' && (this.auth.hasRole('Super Admin') || this.auth.hasRole('Admin'))) this.loadPasswordResetRequests();
+      }
       else if (feature === 'profile') this.loadProfile();
       else if (feature === 'change-password') this.fields.set(this.passwordFields);
       else if (feature === 'company') this.loadCompanyProfile();
+    });
+    timer(30_000, 30_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.feature() === 'users' && (this.auth.hasRole('Super Admin') || this.auth.hasRole('Admin'))) {
+        this.loadPasswordResetRequests();
+      }
     });
   }
 
@@ -130,6 +144,25 @@ export class AdministrationPageComponent {
     this.service.list(definition.resource, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page: PageResponse<AdminRecord>) => { this.records.set(page.items); this.total.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set(`${definition.title} could not be loaded. Try again or contact support.`); this.loading.set(false); },
+    });
+  };
+
+  private loadPasswordResetRequests = (): void => {
+    if (this.passwordResetRequestsLoading) return;
+    this.passwordResetRequestsLoading = true;
+    this.service.passwordResetRequests().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (requests) => {
+        this.passwordResetPendingUserIds.set(new Set(requests.map((request) => request.userId)));
+        this.passwordResetRequestsLoading = false;
+        this.passwordResetRequestErrorReported = false;
+      },
+      error: () => {
+        this.passwordResetRequestsLoading = false;
+        if (!this.passwordResetRequestErrorReported) {
+          this.notify.error('Password reset request status could not be loaded.');
+          this.passwordResetRequestErrorReported = true;
+        }
+      },
     });
   };
 
@@ -192,6 +225,10 @@ export class AdministrationPageComponent {
     const definition = this.definition(); if (!definition) return;
     if (event.action === 'reset-password') {
       if (this.feature() !== 'users' || (!this.auth.hasRole('Super Admin') && !this.auth.hasRole('Admin'))) return;
+      if (this.passwordResetPendingUserIds().has(event.row.id)) {
+        void this.router.navigateByUrl('/administration/password-reset-requests');
+        return;
+      }
       const userName = String(event.row['userName'] ?? event.row['displayName'] ?? event.row['id']);
       this.confirmation.confirm({
         title: 'Reset password?',
@@ -288,6 +325,15 @@ export class AdministrationPageComponent {
   };
   private changePassword = (value: Record<string, unknown>): void => {
     if (value['newPassword'] !== value['confirmPassword']) { this.notify.error('New password and confirmation must match.'); return; }
-    this.service.changePassword({ currentPassword: String(value['currentPassword']), newPassword: String(value['newPassword']) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success('Password changed.'); this.formOpen.set(false); }, error: () => this.notify.error('Password change failed. Confirm your current password and follow the password policy.') });
+    const wasForced = this.auth.mustChangePassword();
+    this.service.changePassword({ currentPassword: String(value['currentPassword']), newPassword: String(value['newPassword']) }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (session) => {
+        this.auth.completePasswordChange(session);
+        this.notify.success('Password changed.');
+        this.formOpen.set(false);
+        if (wasForced) void this.router.navigateByUrl('/dashboard');
+      },
+      error: () => this.notify.error('Password change failed. Confirm your current password and follow the password policy.'),
+    });
   };
 }

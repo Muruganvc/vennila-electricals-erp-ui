@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS app_users (
     display_name varchar(160) NOT NULL,
     email varchar(320) NOT NULL,
     password_hash varchar(512) NOT NULL,
+    must_change_password boolean NOT NULL DEFAULT false,
     is_active boolean NOT NULL DEFAULT true,
     last_login_at timestamptz,
     created_at timestamptz NOT NULL DEFAULT now(),

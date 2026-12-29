@@ -5,6 +5,7 @@ import { PageResponse } from '../../core/models/api.models';
 import { DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic-table.models';
 import { DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { CompanyProfile } from '../../core/services/company-profile.service';
+import { AuthSession } from '../../core/auth/auth.models';
 
 export interface AdminRecord extends Record<string, unknown> { id: number; }
 export interface DatabaseBackupHistoryRecord {
@@ -37,7 +38,7 @@ export class AdministrationService {
   options = (resource: string): Observable<readonly DynamicFormOption[]> => { return this.api.get<readonly DynamicFormOption[]>(resource); };
   updateProfile = (value: Record<string, unknown>): Observable<AdminRecord> => { return this.api.put<AdminRecord, Record<string, unknown>>('auth/profile', value); };
   updateCompanyProfile = (value: CompanyProfile): Observable<CompanyProfile> => { return this.api.put<CompanyProfile, CompanyProfile>('company-profile', value); };
-  changePassword = (value: { currentPassword: string; newPassword: string }): Observable<void> => { return this.api.post<void, typeof value>('auth/change-password', value); };
+  changePassword = (value: { currentPassword: string; newPassword: string }): Observable<AuthSession> => { return this.api.post<AuthSession, typeof value>('auth/change-password', value); };
   downloadDatabaseBackup = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup'); };
   downloadDatabaseRestoreScript = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup/restore-script'); };
   databaseBackupHistory = (query: DynamicTableQuery): Observable<PageResponse<DatabaseBackupHistoryRecord>> => {

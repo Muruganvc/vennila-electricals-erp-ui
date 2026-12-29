@@ -10,6 +10,7 @@ export interface AuthSession {
   accessToken: string;
   expiresAt: string;
   user: AuthUser;
+  mustChangePassword: boolean;
 }
 
 export interface LoginRequest {

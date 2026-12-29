@@ -17,6 +17,7 @@ export const featurePermissionGuard: CanActivateFn = (route) => {
   const key = route.paramMap.get('resource') ?? route.paramMap.get('feature') ?? '';
   const feature = route.data['permissionFeature'] as string | undefined;
   const area = route.data['permissionArea'] as string | undefined;
+  if (key === 'change-password' && auth.mustChangePassword()) return true;
   if ((key === 'roles' || key === 'permissions') && !auth.hasRole('Super Admin')) {
     return router.createUrlTree(['/forbidden']);
   }

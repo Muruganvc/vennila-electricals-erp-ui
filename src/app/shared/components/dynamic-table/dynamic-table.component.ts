@@ -25,6 +25,7 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   readonly serverSide = input(false);
   readonly exportFileName = input('inventra-export');
   readonly actions = input<readonly RowAction[]>(['view', 'edit', 'delete']);
+  readonly passwordResetPendingUserIds = input<ReadonlySet<number>>(new Set());
   readonly rowAction = output<DynamicTableAction<T>>();
   readonly queryChange = output<DynamicTableQuery>();
 
@@ -170,6 +171,11 @@ export class DynamicTableComponent<T extends object> implements OnInit {
       const pageContent = this.elementRef.nativeElement.closest<HTMLElement>('.page-content');
       if (pageContent) requestAnimationFrame(() => pageContent.scrollTo({ top: 0, behavior: 'smooth' }));
     }
+  };
+
+  passwordResetPending = (row: T): boolean => {
+    if (!('id' in row) || typeof row.id !== 'number') return false;
+    return this.passwordResetPendingUserIds().has(row.id);
   };
 
   exportExcel = (): void => {
