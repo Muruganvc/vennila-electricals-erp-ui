@@ -3,14 +3,20 @@
 </header>
 
 @if (latestInvoice(); as invoice) { <section class="success-banner"><mat-icon>task_alt</mat-icon><div><strong>{{ isSales() ? 'Sales invoice' : 'Purchase invoice' }}{{ invoice.invoiceNumber ? ' ' + invoice.invoiceNumber : '' }} created</strong><span>Stock levels and balances have been updated.</span></div>
-  @if (isSales() && showPrintPrompt()) {
-    <div class="print-prompt" role="group" aria-label="Print sales receipt">
-      <span>Would you like to print the receipt now?</span>
-      <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>print</mat-icon> Yes, print</button>
-      <button mat-button type="button" (click)="dismissPrintPrompt()">No, thanks</button>
+  @if (isSales()) {
+    <div class="print-prompt" role="group" aria-label="Sales invoice actions">
+      @if (showPrintPrompt()) { <span>Print this receipt now?</span> }
+      <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>print</mat-icon> {{ showPrintPrompt() ? 'Yes, print' : 'Print receipt' }}</button>
+      @if (whatsappInvoiceUrl(invoice); as whatsappUrl) {
+        <a mat-stroked-button [href]="whatsappUrl" target="_blank" rel="noopener noreferrer"><mat-icon>chat</mat-icon> Send via WhatsApp</a>
+      } @else {
+        <button mat-stroked-button type="button" disabled><mat-icon>chat</mat-icon> Send via WhatsApp</button>
+      }
+      @if (showPrintPrompt()) { <button mat-button type="button" (click)="dismissPrintPrompt()">No, skip printing</button> }
+      @if (!whatsappInvoiceUrl(invoice)) { <span>A valid customer phone number is needed to open WhatsApp.</span> }
     </div>
   } @else {
-    <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>{{ isSales() ? 'print' : 'picture_as_pdf' }}</mat-icon> {{ isSales() ? 'Print mini-printer receipt' : 'Print invoice PDF' }}</button>
+    <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)"><mat-icon>picture_as_pdf</mat-icon> Print invoice PDF</button>
   }
 </section> }
 

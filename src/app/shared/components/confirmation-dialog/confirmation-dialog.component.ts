@@ -7,6 +7,7 @@ export interface ConfirmationDialogData {
   title: string;
   message: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   destructive?: boolean;
 }
 
@@ -25,7 +26,7 @@ export interface ConfirmationDialogData {
         <p>{{ data.message }}</p>
       </mat-dialog-content>
       <mat-dialog-actions>
-        <button mat-stroked-button [mat-dialog-close]="false">Cancel</button>
+        <button mat-stroked-button [mat-dialog-close]="false">{{ data.cancelLabel ?? 'Cancel' }}</button>
         <button class="confirm-button" mat-flat-button [color]="data.destructive ? 'warn' : 'primary'" [mat-dialog-close]="true">
           <mat-icon aria-hidden="true">{{ data.destructive ? 'delete_outline' : 'check' }}</mat-icon>
           {{ data.confirmLabel ?? 'Confirm' }}

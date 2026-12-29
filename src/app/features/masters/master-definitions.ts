@@ -29,7 +29,7 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
   brands: {
     title: 'Brands / Companies', singular: 'Brand', endpoint: 'brands', permission: 'brands',
     columns: columns({ key: 'name', label: 'Brand', sortable: true, filterable: true }, { key: 'companyName', label: 'Company' }, { key: 'contactNumber', label: 'Contact' }, statusColumn),
-    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), phoneField('contactNumber', 'Contact number', 2, 2), field('categoryIds', 'Allowed categories', 'select', 3, 2, { multiple: true }), activeField],
+    fields: [field('name', 'Brand name', 'text', 1, 2, { required: true }), field('companyName', 'Company name', 'text', 1, 2), phoneField('contactNumber', 'Contact number', 2, 2), field('categoryIds', 'Allowed categories', 'select', 2, 2, { multiple: true }), activeField],
   },
   units: {
     title: 'Units', singular: 'Unit', endpoint: 'units', permission: 'units',

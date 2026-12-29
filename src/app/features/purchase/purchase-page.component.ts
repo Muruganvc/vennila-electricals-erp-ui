@@ -28,6 +28,7 @@ import { formatUiDate } from '../../shared/utils/date-format';
 import { CommerceQueryService } from '../commerce/commerce-query.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { ThermalReceiptPrintService, ThermalSalesReceipt } from '../../shared/services/thermal-receipt-print.service';
+import { ConfirmationService } from '../../shared/services/confirmation.service';
 import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
 import { selectedNumericOptionValidator } from '../../shared/utils/form-validators';
 import { InvoicePaymentHistory, PaymentHistoryDialogComponent } from './payment-history-dialog.component';
@@ -176,7 +177,8 @@ export class CommercePageComponent {
   readonly customerAddress = signal('');
   readonly rowActions = computed<readonly RowAction[]>(() => {
     if (this.isPayment()) return ['history'];
-    return this.feature() === (this.isSales() ? 'sales-invoices' : 'purchase-invoices') ? ['view'] : [];
+    if (this.feature() === 'sales-invoices') return ['view', 'whatsapp'];
+    return this.feature() === 'purchase-invoices' ? ['view'] : [];
   });
   @ViewChild(DynamicFormComponent) private headerForm?: DynamicFormComponent;
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
@@ -190,6 +192,7 @@ export class CommercePageComponent {
   private readonly exports = inject(ExportService);
   private readonly companyProfile = inject(CompanyProfileService);
   private readonly receiptPrinter = inject(ThermalReceiptPrintService);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private readonly paymentCustomerId = new BehaviorSubject<number | null>(null);
@@ -427,6 +430,39 @@ export class CommercePageComponent {
   handleRowAction = (event: DynamicTableAction<CommerceRecord>): void => {
     if (event.action === 'view') this.printInvoice(event.row);
     if (event.action === 'history') this.showPaymentHistory(event.row);
+    if (event.action === 'whatsapp') this.sendInvoiceViaWhatsApp(event.row);
+  };
+
+  private sendInvoiceViaWhatsApp = (record: CommerceRecord): void => {
+    const invoiceId = Number(record.id);
+    if (!Number.isSafeInteger(invoiceId) || invoiceId <= 0) {
+      this.notify.error('The invoice could not be opened because its ID is missing.');
+      return;
+    }
+
+    const target = window.open('about:blank', '_blank');
+    if (target) target.opener = null;
+
+    this.queries.invoice<InvoiceDetail>('sales', invoiceId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (invoice) => {
+        const url = this.whatsappInvoiceUrl(invoice);
+        if (!url) {
+          target?.close();
+          this.notify.error('A valid customer phone number is required to open WhatsApp.');
+          return;
+        }
+        if (target) {
+          target.location.href = url;
+        } else {
+          this.notify.info('Pop-ups are blocked. Opening WhatsApp in this tab.');
+          window.location.assign(url);
+        }
+      },
+      error: () => {
+        target?.close();
+        this.notify.error('Invoice details could not be retrieved for WhatsApp.');
+      },
+    });
   };
 
   private showPaymentHistory = (row: CommerceRecord): void => {
@@ -473,6 +509,48 @@ export class CommercePageComponent {
     if (invoice.lines?.length) { this.print(invoice); return; }
     if (!invoice.id) { this.notify.error('The invoice was created but cannot be printed right now.'); return; }
     this.printInvoice({ id: invoice.id });
+  };
+
+  whatsappInvoiceUrl = (invoice: InvoiceDetail): string | null => {
+    const digits = invoice.customerPhone?.replace(/\D/g, '') ?? '';
+    const phone = digits.length === 10
+      ? `91${digits}`
+      : digits.startsWith('0') && digits.length === 11
+        ? `91${digits.slice(1)}`
+        : digits;
+    if (!/^[1-9]\d{7,14}$/.test(phone)) return null;
+
+    const lines = (invoice.lines ?? []).map((line) => {
+      const rate = line.rate ?? line.sellingPrice ?? 0;
+      const taxable = line.quantity * rate * (1 - (line.discountPercentage ?? 0) / 100);
+      const tax = line.taxAmount ?? taxable * (line.gstPercentage ?? 0) / 100;
+      return `${this.invoiceLineDisplayName(line)} — ${line.quantity} × ${this.money(rate)} | GST ${(line.gstPercentage ?? 0)}% ${this.money(tax)} | ${this.money(taxable + tax)}`;
+    });
+    const companyName = this.companyProfile.profile().companyName;
+    const totals = [
+      ['Subtotal:', this.money(invoice.subtotal ?? 0)],
+      ['Discount:', `-${this.money(invoice.discountTotal ?? 0)}`],
+      ['GST:', this.money(invoice.taxAmount ?? 0)],
+      ['Total:', this.money(invoice.totalAmount)],
+      ['Paid:', this.money(invoice.paidAmount)],
+      ['Balance due:', this.money(invoice.balanceAmount)],
+    ] as const;
+    const amountWidth = Math.max(...totals.map(([, amount]) => amount.length));
+    const alignedTotals = totals.map(([label, amount]) => `${label.padEnd(14)}${amount.padStart(amountWidth)}`).join('\n');
+    const message = [
+      `*${companyName}*`,
+      `Sales invoice: ${invoice.invoiceNumber}`,
+      `Date: ${formatUiDate(invoice.invoiceDate)}`,
+      ...(invoice.customerName ? [`Customer: ${invoice.customerName}`] : []),
+      '',
+      ...lines,
+      '',
+      '```',
+      alignedTotals,
+      '```',
+    ].join('\n');
+
+    return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
   };
 
   private fetchReceipt = (id: number, printWindow: Window): void => {
@@ -559,13 +637,18 @@ export class CommercePageComponent {
     };
   };
 
-  private invoiceCreated = (invoice: object | null | undefined, salesSnapshot?: InvoiceDetail): void => {
+  private invoiceCreated = (
+    invoice: object | null | undefined,
+    salesSnapshot?: InvoiceDetail,
+  ): void => {
     const response = invoice && typeof invoice === 'object' ? invoice as Partial<InvoiceDetail> : {};
     const createdInvoice: InvoiceDetail = salesSnapshot ? {
       ...salesSnapshot,
       ...response,
       invoiceNumber: response.invoiceNumber ?? salesSnapshot.invoiceNumber,
       invoiceDate: response.invoiceDate ?? salesSnapshot.invoiceDate,
+      customerName: response.customerName ?? salesSnapshot.customerName,
+      customerPhone: response.customerPhone ?? salesSnapshot.customerPhone,
       lines: response.lines?.length
         ? response.lines.map((line, index) => ({
           ...line,
@@ -582,6 +665,18 @@ export class CommercePageComponent {
     } : response as InvoiceDetail;
     this.latestInvoice.set(createdInvoice);
     this.showPrintPrompt.set(this.isSales());
+    if (this.isSales() && !createdInvoice.customerPhone && createdInvoice.id) {
+      this.queries.invoice<InvoiceDetail>('sales', createdInvoice.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: (details) => {
+          if (this.latestInvoice()?.id === createdInvoice.id && details.customerPhone) {
+            this.latestInvoice.update((current) => current ? { ...current, customerPhone: details.customerPhone } : current);
+          }
+        },
+        error: () => {
+          this.notify.info('The customer phone could not be loaded. Add a phone number to the customer record to send this invoice through WhatsApp.');
+        },
+      });
+    }
     this.notify.success(`${this.partyName()} invoice created. Stock levels have been updated.`);
     this.saving.set(false);
     this.header.set(null);
@@ -590,6 +685,17 @@ export class CommercePageComponent {
     this.paymentMethod.set(this.isSales() ? 'Cash' : 'Credit');
     this.clearCustomerDetails();
     this.load({ page: 1, pageSize: 10 });
+    if (this.isSales()) {
+      this.confirmation.confirm({
+        title: 'Print this sales receipt?',
+        message: `Invoice ${createdInvoice.invoiceNumber} was posted. Would you like to print its receipt now?`,
+        confirmLabel: 'Yes, print',
+        cancelLabel: 'No, skip printing',
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
+        if (confirmed) this.printLatest(createdInvoice);
+        else this.showPrintPrompt.set(false);
+      });
+    }
   };
 
   dismissPrintPrompt = (): void => { this.showPrintPrompt.set(false); };
