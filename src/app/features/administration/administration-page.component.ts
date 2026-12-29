@@ -117,7 +117,7 @@ export class AdministrationPageComponent {
   load = (query: DynamicTableQuery = this.query): void => {
     const definition = this.definition();
     if (!definition) return;
-    this.query = query; this.loading.set(true); this.error.set(null);
+    this.query = query; if (!query.suppressLoading) this.loading.set(true); this.error.set(null);
     this.service.list(definition.resource, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page: PageResponse<AdminRecord>) => { this.records.set(page.items); this.total.set(page.totalCount); this.loading.set(false); },
       error: () => { this.error.set(`${definition.title} could not be loaded. Try again or contact support.`); this.loading.set(false); },
@@ -135,6 +135,7 @@ export class AdministrationPageComponent {
   downloadDatabaseBackup = (): void => {
     this.downloadBackup(this.service.downloadDatabaseBackup(), 'inventra-erp-backup', 'Database backup downloaded. Store it securely; it contains business and account data.');
   };
+
 
   downloadDatabaseRestoreScript = (): void => {
     this.downloadBackup(this.service.downloadDatabaseRestoreScript(), 'inventra-erp-restore-script', 'Restore script downloaded. Store it securely; it contains business and account data.');

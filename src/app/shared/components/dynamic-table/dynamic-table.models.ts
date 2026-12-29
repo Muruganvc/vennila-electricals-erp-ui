@@ -19,6 +19,7 @@ export interface DynamicTableQuery {
   sortBy?: string;
   sortDirection?: 'asc' | 'desc';
   search?: string;
+  suppressLoading?: boolean;
   filters?: Record<string, string>;
 }
 

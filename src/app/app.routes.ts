@@ -68,6 +68,11 @@ export const routes: Routes = [
 				loadComponent: () => import('./features/administration/audit-logs-page.component').then((module) => module.AuditLogsPageComponent),
 			},
 			{
+				path: 'administration/database-backups',
+				canActivate: [superAdminGuard],
+				loadComponent: () => import('./features/administration/database-backup-history-page.component').then((module) => module.DatabaseBackupHistoryPageComponent),
+			},
+			{
 				path: 'administration/:feature',
 				canActivate: [featurePermissionGuard],
 				loadComponent: () => import('./features/administration/administration-page.component').then((module) => module.AdministrationPageComponent),

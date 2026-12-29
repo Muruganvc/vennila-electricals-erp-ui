@@ -68,7 +68,7 @@ export class AuditLogsPageComponent {
 
   load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
-    this.loading.set(true);
+    if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
     this.service.list(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => {

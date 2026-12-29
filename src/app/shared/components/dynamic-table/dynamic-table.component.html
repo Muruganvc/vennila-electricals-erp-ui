@@ -13,7 +13,14 @@
           }
         </div>
       </details>
-      <button mat-stroked-button type="button" (click)="exportExcel()"><mat-icon>download</mat-icon> Export</button>
+      <details class="export-picker">
+        <summary><mat-icon aria-hidden="true">download</mat-icon><span>Export</span><mat-icon class="dropdown-icon" aria-hidden="true">expand_more</mat-icon></summary>
+        <div class="export-menu">
+          <button type="button" (click)="exportExcel(); closeExportPicker()"><mat-icon aria-hidden="true">table_view</mat-icon>Excel (.xlsx)</button>
+          <button type="button" (click)="exportPdf(); closeExportPicker()"><mat-icon aria-hidden="true">picture_as_pdf</mat-icon>PDF (.pdf)</button>
+          <button type="button" (click)="exportCsv(); closeExportPicker()"><mat-icon aria-hidden="true">description</mat-icon>CSV (.csv)</button>
+        </div>
+      </details>
     </div>
   </div>
 
@@ -46,7 +53,15 @@
                     @if (column.template) {
                       <ng-container [ngTemplateOutlet]="column.template" [ngTemplateOutletContext]="{ $implicit: row, value: value(row, column.key) }"></ng-container>
                     } @else if (column.type === 'status') {
-                      <span class="status-badge" [class.status-active]="value(row, column.key).toLowerCase() === 'active' || value(row, column.key).toLowerCase() === 'paid'" [class.status-warning]="value(row, column.key).toLowerCase() === 'pending' || value(row, column.key).toLowerCase() === 'low stock'" [class.status-inactive]="value(row, column.key).toLowerCase() === 'inactive' || value(row, column.key).toLowerCase() === 'overdue'">{{ formatted(row, column) }}</span>
+                      @let status = value(row, column.key).toLowerCase();
+                      <span class="status-icon"
+                        [class.status-active]="['active', 'enabled', 'yes', 'true', 'paid'].includes(status)"
+                        [class.status-warning]="['pending', 'low stock'].includes(status)"
+                        [class.status-inactive]="['inactive', 'disabled', 'no', 'false', 'overdue'].includes(status)"
+                        [attr.aria-label]="formatted(row, column)"
+                        [attr.title]="formatted(row, column)">
+                        <mat-icon aria-hidden="true">{{ ['active', 'enabled', 'yes', 'true', 'paid'].includes(status) ? 'check_circle' : ['pending', 'low stock'].includes(status) ? 'warning' : 'cancel' }}</mat-icon>
+                      </span>
                     } @else { {{ formatted(row, column) }} }
                   </td>
                 }

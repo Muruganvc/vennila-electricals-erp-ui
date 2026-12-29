@@ -226,7 +226,7 @@ export class CommercePageComponent {
     this.query = query;
     const prefix = this.isSales() ? 'sales' : 'purchase';
     const endpoint = this.isReturn() ? `${prefix}-returns` : this.isPayment() ? `${this.isSales() ? 'customer' : 'supplier'}-payments` : this.isSales() ? 'sales' : 'purchases';
-    this.loading.set(true);
+    if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
     this.queries.list<CommerceRecord>(endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.rows.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
@@ -263,14 +263,11 @@ export class CommercePageComponent {
   };
   productDisplayLabel = (product: ProductOption): string => {
     const brand = product.brandName?.trim();
-    const company = product.companyName?.trim();
-    if (!brand && !company) {
+    if (!brand) {
       const status = product.brandId === null ? 'Brand not assigned' : product.brandId ? 'Brand unavailable' : '';
       return status ? `${product.label} - ${status}` : product.label;
     }
-    return [product.label, brand, company && company.toLocaleLowerCase() !== brand?.toLocaleLowerCase() ? company : '']
-      .filter(Boolean)
-      .join(' - ');
+    return `${product.label} - ${brand}`;
   };
   selectedProductChanged = (id: number | string): void => {
     const productId = Number(id);

@@ -37,11 +37,15 @@ export class InventoryPageComponent {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
+  readonly selectedProductStock = signal<number | null>(null);
+  readonly loadingSelectedStock = signal(false);
+  readonly formResetRequest = signal(0);
   readonly fields = signal<readonly DynamicFormField[]>([]);
   readonly columns = signal<readonly DynamicTableColumn<InventoryRow>[]>([]);
   readonly permissions = computed(() => this.feature() === 'stock-transfer' ? 'inventory.transfer' : this.isAction() ? 'inventory.adjust' : 'inventory.read');
   readonly canSubmit = computed(() => this.auth.hasPermission(this.permissions()));
   private query: DynamicTableQuery = { page: 1, pageSize: 25 };
+  private loadedStockProductId: number | null = null;
 
   private readonly route = inject(ActivatedRoute);
   private readonly inventory = inject(InventoryService);
@@ -60,7 +64,7 @@ export class InventoryPageComponent {
 
   load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
-    this.loading.set(true);
+    if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
     if (this.feature() === 'stock-movement') {
       this.inventory.movements(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -83,8 +87,38 @@ export class InventoryPageComponent {
       ? this.inventory.transferStock({ productId: Number(value['productId']), fromLocationId: Number(value['fromLocationId']), toLocationId: Number(value['toLocationId']), quantity: Number(value['quantity']), note: String(value['note'] ?? '') })
       : this.inventory.adjustStock({ productId: Number(value['productId']), quantityDelta: this.feature() === 'stock-entry' ? Math.abs(Number(value['quantity'])) : Number(value['quantityDelta']), reason: String(value['reason'] ?? (this.feature() === 'stock-entry' ? 'Opening / manual stock entry' : 'Stock adjustment')) });
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.notifications.success(this.feature() === 'stock-transfer' ? 'Stock transfer completed and recorded.' : 'Stock movement recorded.'); this.saving.set(false); },
+      next: () => {
+        this.notifications.success(this.feature() === 'stock-transfer' ? 'Stock transfer completed and recorded.' : 'Stock movement recorded.');
+        this.selectedProductStock.set(null);
+        this.loadedStockProductId = null;
+        this.formResetRequest.update((value) => value + 1);
+        this.saving.set(false);
+      },
       error: () => { this.notifications.error('The stock operation was rejected. Verify available stock and permissions.'); this.saving.set(false); },
+    });
+  };
+
+  handleFormValueChange = (value: Record<string, unknown>): void => {
+    const rawProductId = value['productId'];
+    const productId = typeof rawProductId === 'number'
+      ? rawProductId
+      : typeof rawProductId === 'string' && /^\d+$/.test(rawProductId.trim())
+        ? Number(rawProductId)
+        : null;
+    if (this.loadedStockProductId === productId) return;
+    this.loadedStockProductId = productId;
+    if (productId === null) {
+      this.selectedProductStock.set(null);
+      return;
+    }
+    this.loadingSelectedStock.set(true);
+    this.inventory.currentStock({ page: 1, pageSize: 1 }, undefined, productId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (page) => {
+        const item = page.items[0];
+        this.selectedProductStock.set(item ? Number(item.currentStock ?? 0) : null);
+        this.loadingSelectedStock.set(false);
+      },
+      error: () => { this.selectedProductStock.set(null); this.loadingSelectedStock.set(false); },
     });
   };
 
@@ -92,7 +126,7 @@ export class InventoryPageComponent {
 
   private configurePage = (): void => {
     if (this.isAction()) {
-      const productField: DynamicFormField = { name: 'productId', label: 'Product', type: 'autocomplete', required: true, row: 1, columns: 2, columnSpan: 1, options$: this.inventory.options('products') };
+      const productField: DynamicFormField = { name: 'productId', label: 'Product', type: 'autocomplete', required: true, searchable: true, row: 1, columns: 2, columnSpan: 1, options$: this.inventory.options('products') };
       if (this.feature() === 'stock-transfer') {
         this.fields.set([
           productField,

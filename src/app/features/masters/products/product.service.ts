@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { ApiService } from '../../../core/services/api.service';
 import { DynamicFormOption } from '../../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableQuery } from '../../../shared/components/dynamic-table/dynamic-table.models';
@@ -25,12 +25,18 @@ export class ProductService {
   delete = (id: number): Observable<void> => { return this.api.delete<void>(`products/${id}`); };
 
   options = (kind: 'categories' | 'brands' | 'units'): Observable<readonly DynamicFormOption[]> => {
-    return this.api.get<readonly DynamicFormOption[]>(`lookups/${kind}`);
+    return this.api.get<readonly DynamicFormOption[]>(`lookups/${kind}`).pipe(map((options) => this.normalizeOptions(options)));
   };
 
   categoriesForBrand = (brandId: number): Observable<readonly DynamicFormOption[]> => {
-    return this.api.get<readonly DynamicFormOption[]>(`lookups/brands/${brandId}/categories`);
+    return this.api.get<readonly DynamicFormOption[]>(`lookups/brands/${brandId}/categories`).pipe(map((options) => this.normalizeOptions(options)));
   };
+
+  private normalizeOptions = (options: readonly DynamicFormOption[]): readonly DynamicFormOption[] =>
+    options.map((option) => ({
+      ...option,
+      value: typeof option.value === 'string' && /^\d+$/.test(option.value.trim()) ? Number(option.value) : option.value,
+    }));
 
   private body = (request: ProductRequest, image?: File | null): ProductRequest | FormData => {
     if (!image) return request;

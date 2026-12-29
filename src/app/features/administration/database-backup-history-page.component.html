@@ -1,0 +1,36 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">SECURITY &amp; WORKSPACE</p>
+    <h1>Database backups</h1>
+    <p class="page-subtitle">Track when database backups were downloaded and who performed them.</p>
+  </div>
+</header>
+
+@if (backupAlert(); as alert) {
+  <section class="backup-alert" [class.outdated]="alert.outdated" role="alert">
+    <mat-icon aria-hidden="true">{{ alert.outdated ? 'warning' : 'verified' }}</mat-icon>
+    <div>
+      <strong>{{ alert.outdated ? 'Database backup required' : 'Backup status' }}</strong>
+      <span>{{ alert.message }}</span>
+    </div>
+  </section>
+}
+
+<section class="data-panel">
+  <div class="panel-heading">
+    <div>
+      <h2>Database backup history</h2>
+      <p>{{ totalCount() }} recorded backups</p>
+    </div>
+  </div>
+  <app-dynamic-table
+    [columns]="columns"
+    [rows]="rows()"
+    [loading]="loading()"
+    [error]="error()"
+    [totalCount]="totalCount()"
+    [serverSide]="true"
+    [actions]="[]"
+    [exportFileName]="'inventra-database-backup-history'"
+    (queryChange)="load($event)" />
+</section>

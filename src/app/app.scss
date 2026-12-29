@@ -1,1 +1,41 @@
 :host { display: block; min-height: 100dvh; }
+
+:host ::ng-deep button.api-button-loading {
+  position: relative;
+  pointer-events: none;
+}
+
+:host ::ng-deep button.api-button-loading > .api-button-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin: -.675rem 0 0 -.675rem;
+  border: 1.5px solid color-mix(in srgb, currentColor 24%, transparent);
+  border-radius: 50%;
+  animation: api-button-orbit 1.35s ease-in-out infinite;
+}
+
+:host ::ng-deep button.api-button-loading > .api-button-spinner::before {
+  content: '';
+  position: absolute;
+  top: -.18rem;
+  left: 50%;
+  width: .32rem;
+  height: .32rem;
+  margin-left: -.16rem;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 .55rem currentColor;
+}
+
+:host ::ng-deep button.api-button-loading > :not(.api-button-spinner) {
+  opacity: .18;
+}
+
+@keyframes api-button-orbit {
+  0% { transform: rotate(0deg) scale(.92); opacity: .65; }
+  50% { transform: rotate(180deg) scale(1); opacity: 1; }
+  100% { transform: rotate(360deg) scale(.92); opacity: .65; }
+}

@@ -27,6 +27,7 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   readonly mode = input<'add' | 'edit'>('add');
   readonly readonlyMode = input(false);
   readonly submitLabel = input<string>();
+  readonly resetRequest = input(0);
   readonly showCancelButton = input(true);
   readonly showSubmitButton = input(true);
   readonly submitted = output<Record<string, unknown>>();
@@ -55,7 +56,6 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   });
 
   private readonly destroyRef = inject(DestroyRef);
-  private readonly optionDisplayCache = new WeakMap<readonly DynamicFormOption[], (value: unknown) => string>();
   private previousValues: Record<string, unknown> = {};
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -63,6 +63,9 @@ export class DynamicFormComponent implements OnChanges, OnInit {
       this.syncFormControls();
       this.syncConditionalFields();
       this.previousValues = this.form.getRawValue();
+    }
+    if (changes['resetRequest'] && !changes['resetRequest'].firstChange) {
+      this.resetForm();
     }
   }
 
@@ -97,14 +100,18 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     return field.validationMessages?.[firstError] ?? (firstError === 'required' ? `${field.label} is required.` : `${field.label} is invalid.`);
   };
 
-  displayOption = (options: readonly DynamicFormOption[]): (value: unknown) => string => {
-    let display = this.optionDisplayCache.get(options);
-    if (!display) {
-      display = (value) => options.find((option) => option.value === value)?.label ?? (value === null || value === undefined ? '' : String(value));
-      this.optionDisplayCache.set(options, display);
-    }
-    return display;
-  };
+  displayOption = (options: readonly DynamicFormOption[], field: DynamicFormField): ((value: unknown) => string) =>
+    (value) => {
+      if (value === null || value === undefined || value === '') return '';
+      const option = options.find((item) => String(item.value) === String(value));
+      if (option) return option.label;
+
+      const nameField = field.name === 'brandId' ? 'brandName'
+        : field.name === 'categoryId' ? 'categoryName'
+          : null;
+      const existingName = nameField ? this.initialValue()[nameField] : null;
+      return typeof existingName === 'string' && existingName.trim() ? existingName : String(value);
+    };
 
   filterOptions = (
     field: DynamicFormField,
@@ -113,7 +120,22 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   ): readonly DynamicFormOption[] => {
     if (!field.searchable || typeof value !== 'string') return options;
     const query = value.trim().toLocaleLowerCase();
-    return query ? options.filter((option) => option.label.toLocaleLowerCase().includes(query)) : options;
+    if (!query) return options;
+
+    const normalize = (text: string): string =>
+      text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '');
+    const compactQuery = normalize(query);
+    const terms = query.split(/[^a-z0-9]+/).filter(Boolean);
+    return options.filter((option) => {
+      const label = option.label.toLocaleLowerCase();
+      const compactLabel = normalize(option.label);
+      const containsReorderedQuery = compactQuery.length >= 4 && [...new Set(compactQuery)].every(
+        (character) => compactLabel.split(character).length - 1 >= compactQuery.split(character).length - 1,
+      );
+      return compactQuery.length > 0 && compactLabel.includes(compactQuery)
+        || containsReorderedQuery
+        || terms.length > 0 && terms.every((term) => compactLabel.includes(normalize(term)));
+    });
   };
 
   setFile = (event: Event, fieldName: string): void => {
@@ -127,10 +149,28 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     if (this.form.invalid) return;
     const values = this.form.getRawValue();
     for (const field of this.fields()) {
-      const value = values[field.name];
+      let value = values[field.name];
+      if (field.type === 'autocomplete' && typeof value === 'string' && /^\d+$/.test(value.trim())) {
+        value = Number(value);
+        values[field.name] = value;
+      }
       if (field.type === 'date' && value instanceof Date) values[field.name] = this.formatDateValue(value);
     }
     this.submitted.emit(values);
+  };
+
+  cancel = (): void => {
+    this.form.reset(this.initialValue(), { emitEvent: false });
+    this.form.markAsPristine();
+    this.form.markAsUntouched();
+    for (const control of Object.values(this.form.controls)) {
+      control.markAsPristine();
+      control.markAsUntouched();
+      control.setErrors(null);
+    }
+    this.values.set(this.form.getRawValue());
+    this.previousValues = this.form.getRawValue();
+    this.cancelled.emit();
   };
 
   private parseDateValue = (value: unknown): unknown => {
@@ -191,5 +231,21 @@ export class DynamicFormComponent implements OnChanges, OnInit {
         control.enable({ emitEvent: false });
       }
     }
+  };
+
+  private resetForm = (): void => {
+    for (const field of this.fields()) {
+      const control = this.form.controls[field.name];
+      if (!control) continue;
+      const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
+      control.reset(field.type === 'date' ? this.parseDateValue(initialValue) : initialValue, { emitEvent: false });
+      if (field.disabled || this.readonlyMode()) control.disable({ emitEvent: false });
+      else control.enable({ emitEvent: false });
+    }
+    this.syncConditionalFields();
+    const value = this.form.getRawValue();
+    this.values.set(value);
+    this.previousValues = value;
+    this.valueChanged.emit(value);
   };
 }

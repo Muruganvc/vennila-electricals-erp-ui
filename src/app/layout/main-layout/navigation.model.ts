@@ -65,6 +65,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     { label: 'Roles', icon: 'groups', route: '/administration/roles', permission: 'roles.read', role: 'Super Admin' },
     { label: 'Permissions', icon: 'key', route: '/administration/permissions', permission: 'permissions.read', role: 'Super Admin' },
     { label: 'Audit logs', icon: 'manage_search', route: '/administration/audit-logs', role: 'Super Admin' },
+    { label: 'Database backups', icon: 'backup', route: '/administration/database-backups', role: 'Super Admin' },
     { label: 'Company profile', icon: 'store', route: '/administration/company', permission: 'settings.read' },
     { label: 'Application settings', icon: 'settings', route: '/administration/settings', permission: 'settings.read' },
   ] },

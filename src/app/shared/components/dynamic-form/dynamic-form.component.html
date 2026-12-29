@@ -45,7 +45,7 @@
                   @let options = (field.options$ | async) ?? field.options ?? [];
                   @let filteredOptions = filterOptions(field, options);
                   <input matInput [formControlName]="field.name" [placeholder]="field.placeholder ?? ''" [matAutocomplete]="auto" [readonly]="field.readonly ?? false" />
-                  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayOption(options)">
+                  <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayOption(options, field)">
                     @for (option of filteredOptions; track option.value) {
                       <mat-option [value]="option.value">{{ option.label }}</mat-option>
                     }
@@ -63,7 +63,7 @@
   }
   <div class="form-actions">
     <ng-content select="[payment-summary]"></ng-content>
-    @if (showCancelButton()) { <button mat-button type="button" (click)="cancelled.emit()">{{ readonlyMode() ? 'Close' : 'Cancel' }}</button> }
+    @if (showCancelButton()) { <button mat-button type="button" (click)="cancel()">{{ readonlyMode() ? 'Close' : 'Cancel' }}</button> }
     @if (!readonlyMode() && showSubmitButton()) { <button mat-flat-button color="primary" type="submit">{{ submitLabel() ?? (mode() === 'edit' ? 'Save changes' : 'Create') }}</button> }
   </div>
 </form>

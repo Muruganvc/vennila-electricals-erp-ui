@@ -70,7 +70,7 @@ export class MasterDataPageComponent {
     const definition = this.definition();
     if (!definition) return;
     this.query = query;
-    this.loading.set(true);
+    if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
     this.masterData.list(definition.endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page: PageResponse<MasterRecord>) => { this.records.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },

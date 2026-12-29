@@ -2,7 +2,7 @@ import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { SILENT_HTTP_ERRORS } from '../http/http-context.tokens';
+import { SILENT_HTTP_ERRORS, SUPPRESS_LOADING } from '../http/http-context.tokens';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -10,7 +10,9 @@ export class ApiService {
   private readonly baseUrl = environment.apiBaseUrl.replace(/\/$/, '');
 
   get = <T>(path: string, params?: Record<string, string | number | boolean | null | undefined>, silentErrors = false): Observable<T> => {
-    const context = silentErrors ? new HttpContext().set(SILENT_HTTP_ERRORS, true) : undefined;
+    let context = new HttpContext();
+    if (silentErrors) context = context.set(SILENT_HTTP_ERRORS, true);
+    if (params?.['search']) context = context.set(SUPPRESS_LOADING, true);
     return this.http.get<T>(this.url(path), { params: this.toParams(params), withCredentials: true, context });
   };
 

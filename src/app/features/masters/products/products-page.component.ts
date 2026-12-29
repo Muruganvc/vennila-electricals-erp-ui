@@ -33,11 +33,14 @@ export class ProductsPageComponent {
   readonly readonlyMode = signal(false);
   readonly selectedProduct = signal<Product | null>(null);
   readonly categoryOptions = signal<readonly DynamicFormOption[]>([]);
+  readonly brandOptions = signal<readonly DynamicFormOption[]>([]);
   readonly formFields = computed(() => {
     const editing = this.selectedProduct() !== null;
     return this.baseFormFields.map((field) => {
       if (field.name === 'openingStock')
         return { ...field, label: editing ? 'Opening stock (new products only)' : 'Opening stock', disabled: editing };
+      if (field.name === 'brandId')
+        return { ...field, options: this.brandOptions() };
       if (field.name === 'categoryId')
         return { ...field, options: this.categoryOptions() };
       return field;
@@ -74,7 +77,7 @@ export class ProductsPageComponent {
     this.baseFormFields = [
       { name: 'productCode', label: 'Product code', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(32)] },
       { name: 'productName', label: 'Product name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(120)] },
-      { name: 'brandId', label: 'Brand / company', type: 'autocomplete', searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a brand or company from the list.' }, clearOnChange: ['categoryId'], row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('brands') },
+      { name: 'brandId', label: 'Brand / company', type: 'autocomplete', searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a brand or company from the list.' }, clearOnChange: ['categoryId'], row: 2, columns: 3, columnSpan: 1 },
       { name: 'categoryId', label: 'Category', type: 'autocomplete', required: true, searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a category from the list.' }, row: 2, columns: 3, columnSpan: 1 },
       { name: 'unitId', label: 'Unit', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('units') },
       { name: 'barcode', label: 'Barcode', type: 'text', row: 3, columns: 3, columnSpan: 1 },
@@ -93,11 +96,18 @@ export class ProductsPageComponent {
       // { name: 'productImage', label: 'Product image', type: 'file', row: 9, columns: 1, columnSpan: 1, accept: 'image/*' },
     ];
     this.load(this.query);
+    this.productService.options('brands').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (options) => {
+        this.brandOptions.set(options);
+        this.addSelectedProductBrandOption();
+      },
+      error: () => this.notifications.error('Brands could not be loaded.'),
+    });
   }
 
   load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
-    this.loading.set(true);
+    if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
     this.productService.list(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (page) => { this.products.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
@@ -130,12 +140,13 @@ export class ProductsPageComponent {
     this.formMode.set(event.action === 'view' ? 'edit' : 'edit');
     this.readonlyMode.set(event.action === 'view');
     this.formOpen.set(true);
-    this.activeCategoryBrandId = typeof event.row.brandId === 'number' ? event.row.brandId : null;
+    this.activeCategoryBrandId = this.numericId(event.row.brandId);
+    this.addSelectedProductBrandOption();
     this.loadCategoryOptions(this.activeCategoryBrandId);
   };
 
   handleFormValueChange = (value: Record<string, unknown>): void => {
-    const brandId = typeof value['brandId'] === 'number' ? value['brandId'] : null;
+    const brandId = this.numericId(value['brandId']);
     if (brandId === this.activeCategoryBrandId) return;
     this.activeCategoryBrandId = brandId;
     this.loadCategoryOptions(brandId);
@@ -149,7 +160,8 @@ export class ProductsPageComponent {
       maximumStock: null,
       rackLocation: '',
       barcode: product.barcode ?? '',
-      brandId: product.brandId ?? '',
+      brandId: this.numericId(product.brandId) ?? '',
+      categoryId: this.numericId(product.categoryId) ?? '',
       hsnCode: product.hsnCode ?? '',
       wholesalePrice: product.wholesalePrice ?? null,
       status: product.status.toLowerCase() === 'active',
@@ -180,6 +192,15 @@ export class ProductsPageComponent {
 
   closeForm = (): void => { this.formOpen.set(false); this.selectedProduct.set(null); };
 
+  private numericId = (value: unknown): number | null => {
+    if (typeof value === 'number') return Number.isSafeInteger(value) ? value : null;
+    if (typeof value === 'string' && /^\d+$/.test(value.trim())) {
+      const numericValue = Number(value);
+      return Number.isSafeInteger(numericValue) ? numericValue : null;
+    }
+    return null;
+  };
+
   private loadCategoryOptions = (brandId: number | null): void => {
     const requestId = ++this.categoryOptionsRequest;
     this.categoryOptions.set([]);
@@ -187,12 +208,29 @@ export class ProductsPageComponent {
 
     this.productService.categoriesForBrand(brandId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (options) => {
-        if (requestId === this.categoryOptionsRequest) this.categoryOptions.set(options);
+        if (requestId === this.categoryOptionsRequest) {
+          const product = this.selectedProduct();
+          const categoryId = this.numericId(product?.categoryId);
+          const categoryName = product?.categoryName?.trim();
+          const hasCategory = categoryId !== null && options.some((option) => String(option.value) === String(categoryId));
+          this.categoryOptions.set(categoryId !== null && categoryName && !hasCategory
+            ? [...options, { value: categoryId, label: categoryName }]
+            : options);
+        }
       },
       error: () => {
         if (requestId === this.categoryOptionsRequest)
           this.notifications.error('Categories for the selected brand could not be loaded.');
       },
     });
+  };
+
+  private addSelectedProductBrandOption = (): void => {
+    const product = this.selectedProduct();
+    const brandId = this.numericId(product?.brandId);
+    const brandName = product?.brandName?.trim();
+    if (brandId === null || !brandName) return;
+    if (this.brandOptions().some((option) => String(option.value) === String(brandId))) return;
+    this.brandOptions.set([...this.brandOptions(), { value: brandId, label: brandName }]);
   };
 }

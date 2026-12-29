@@ -7,6 +7,14 @@ import { DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-
 import { CompanyProfile } from '../../core/services/company-profile.service';
 
 export interface AdminRecord extends Record<string, unknown> { id: number; }
+export interface DatabaseBackupHistoryRecord {
+  id: number;
+  userName: string | null;
+  occurredAt: string;
+  fileName: string;
+  ipAddress: string | null;
+  correlationId: string | null;
+}
 @Injectable({ providedIn: 'root' })
 export class AdministrationService {
   private readonly api = inject(ApiService);
@@ -24,4 +32,10 @@ export class AdministrationService {
   changePassword = (value: { currentPassword: string; newPassword: string }): Observable<void> => { return this.api.post<void, typeof value>('auth/change-password', value); };
   downloadDatabaseBackup = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup'); };
   downloadDatabaseRestoreScript = (): Observable<Blob> => { return this.api.getBlob('administration/database-backup/restore-script'); };
+  databaseBackupHistory = (query: DynamicTableQuery): Observable<PageResponse<DatabaseBackupHistoryRecord>> => {
+    return this.api.get<PageResponse<DatabaseBackupHistoryRecord>>('administration/database-backup/history', {
+      page: query.page,
+      pageSize: query.pageSize,
+    });
+  };
 }
