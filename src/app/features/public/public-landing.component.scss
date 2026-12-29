@@ -1,0 +1,60 @@
+:host { display: block; min-height: 100dvh; background: #fffaf3; color: #24372f; }
+#services, #areas, #testimonials, #contact { scroll-margin-top: 1.2rem; }
+.landing-page { min-height: 100dvh; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; max-width: 72rem; margin: 0 auto; padding: 1.15rem 1.5rem; }
+.brand { display: flex; align-items: center; gap: .65rem; color: inherit; text-decoration: none; }
+.brand-mark { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: 50%; background: #c66a45; color: white; }
+.brand > span:last-child { display: grid; }
+.brand strong { font-size: .95rem; }
+.brand small { color: #806e60; font-size: .68rem; }
+nav { display: flex; align-items: center; gap: .85rem; }
+nav > a { color: #5f544b; font-size: .82rem; text-decoration: none; }
+nav > a.mat-mdc-outlined-button, nav > a.mat-mdc-unelevated-button { color: inherit; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .9fr); gap: 3rem; align-items: center; max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem 5.5rem; }
+.eyebrow { margin: 0 0 .55rem; color: #b85f3d; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
+h1 { max-width: 44rem; margin: 0; font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: 1.02; letter-spacing: -.055em; }
+.hero-copy > p:not(.eyebrow) { max-width: 39rem; margin: 1.25rem 0 0; color: #715f52; font-size: 1.05rem; line-height: 1.7; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.6rem; }
+.hero-trust { display: flex; flex-wrap: wrap; gap: .65rem 1.1rem; margin-top: 1.35rem; color: #715f52; font-size: .72rem; }
+.hero-trust span { display: inline-flex; align-items: center; gap: .35rem; }
+.hero-trust mat-icon { width: 1rem; height: 1rem; color: #b85f3d; font-size: 1rem; }
+.hero-media { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.hero-media > img { width: 100%; height: 23rem; object-fit: cover; border-radius: 1.2rem; }
+.hero-media > img:first-child { border-radius: 45% 55% 46% 54% / 52% 42% 58% 48%; }
+.hero-media > img:nth-child(2) { border-radius: 58% 42% 52% 48% / 44% 54% 46% 56%; }
+.hero-media > img:nth-child(2) { margin-top: 2.2rem; }
+.media-card { position: absolute; left: 1rem; bottom: 1rem; display: flex; align-items: center; gap: .55rem; padding: .75rem .85rem; border-radius: .75rem; background: #fffaf3; box-shadow: 0 12px 32px #5b382522; }
+.media-card span { display: grid; }
+.media-card strong { font-size: .82rem; }
+.media-card small { color: #806e60; font-size: .68rem; }
+.services-section, .contact-section { max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem; }
+.services-section { border-top: 1px solid #eadbc9; }
+h2 { margin: 0; font-size: clamp(1.6rem, 3vw, 2.4rem); letter-spacing: -.035em; }
+.service-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-top: 1.5rem; }
+.service-grid article { padding: 1.25rem; border: 1px solid #eadbc9; border-radius: 1.2rem; background: #fffdf8; }
+.service-grid mat-icon { color: #c66a45; }
+.service-grid h3 { margin: .7rem 0 .35rem; font-size: .95rem; }
+.service-grid p { margin: 0; color: #806e60; font-size: .78rem; line-height: 1.55; }
+.areas-section { display: grid; grid-template-columns: .85fr 1.15fr; gap: 2.5rem; align-items: center; max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem; }
+.areas-section > div:first-child p:last-child { color: #806e60; line-height: 1.65; }
+.areas-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.areas-list span { display: flex; align-items: center; gap: .55rem; padding: .85rem 1rem; border: 1px solid #eadbc9; border-radius: 1rem; background: #fffdf8; font-size: .82rem; font-weight: 650; }
+.areas-list mat-icon { color: #c66a45; }
+.testimonials-section { max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem; text-align: center; }
+.testimonial-card { max-width: 42rem; margin: 1.5rem auto 0; padding: 2rem; border: 1px solid #eadbc9; border-radius: 1.4rem; background: #fffdf8; box-shadow: 0 10px 28px #5b382514; }
+.testimonial-card mat-icon { color: #c66a45; font-size: 2rem; width: 2rem; height: 2rem; }
+.testimonial-card p { margin: .8rem 0; color: #40555b; line-height: 1.65; }
+.testimonial-card span { color: #806e60; font-size: .76rem; }
+.contact-section { display: grid; grid-template-columns: .8fr 1.2fr; gap: 2rem; align-items: center; border-radius: 1.6rem; background: #29483d; color: white; }
+.contact-section .eyebrow { color: #86dfc2; }
+.contact-section > div:first-child p:last-child { color: #c1d6ce; line-height: 1.6; }
+.contact-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.contact-grid article { display: flex; gap: .55rem; padding: .85rem; border: 1px solid #ffffff30; border-radius: .75rem; background: #ffffff0d; }
+.contact-grid article div { display: grid; min-width: 0; gap: .2rem; }
+.contact-grid strong { font-size: .75rem; }
+.contact-grid span, .contact-grid a { color: #dcebe5; font-size: .72rem; overflow-wrap: anywhere; text-decoration: none; }
+footer { display: flex; justify-content: space-between; gap: 1rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem; color: #806e60; font-size: .76rem; }
+footer div { display: flex; gap: 1rem; }
+footer a { color: inherit; text-decoration: none; }
+@media (max-width: 900px) { .topbar { align-items: flex-start; } nav > a:not(.mat-mdc-outlined-button):not(.mat-mdc-unelevated-button) { display: none; } .hero { grid-template-columns: 1fr; padding-top: 2.5rem; } .hero-media > img { height: 18rem; } .service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .contact-section { grid-template-columns: 1fr; } .contact-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .topbar { flex-direction: column; } nav { width: 100%; flex-wrap: wrap; } .hero { padding-inline: 1rem; } .hero-media { grid-template-columns: 1fr; } .hero-media > img:nth-child(2) { display: none; } .hero-media > img { height: 15rem; } .service-grid { grid-template-columns: 1fr; } .areas-section { grid-template-columns: 1fr; padding-inline: 1rem; } .areas-list { grid-template-columns: 1fr; } .contact-section { padding: 2.5rem 1.25rem; } footer { align-items: flex-start; flex-direction: column; } }

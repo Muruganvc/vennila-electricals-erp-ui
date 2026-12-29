@@ -5,6 +5,11 @@ import { MainLayoutComponent } from './layout/main-layout/main-layout.component'
 
 export const routes: Routes = [
 	{
+		path: '',
+		pathMatch: 'full',
+		loadComponent: () => import('./features/public/public-landing.component').then((module) => module.PublicLandingComponent),
+	},
+	{
 		path: 'shop',
 		loadComponent: () => import('./features/storefront/storefront.component').then((module) => module.StorefrontComponent),
 	},
@@ -18,7 +23,6 @@ export const routes: Routes = [
 		canActivate: [authGuard],
 		canActivateChild: [permissionGuard],
 		children: [
-			{ path: '', pathMatch: 'full', redirectTo: 'dashboard' },
 			{
 				path: 'dashboard',
 				data: { permission: 'dashboard.read' },

@@ -1,0 +1,94 @@
+<main class="landing-page">
+  <header class="topbar">
+    <a class="brand" routerLink="/">
+      <span class="brand-mark"><mat-icon>bolt</mat-icon></span>
+      <span><strong>{{ companyName }}</strong><small>Electrical &amp; Plumbing</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#services" (click)="scrollToSection($event, 'services')">Services</a>
+      <a href="#areas" (click)="scrollToSection($event, 'areas')">Service areas</a>
+      <a href="#testimonials" (click)="scrollToSection($event, 'testimonials')">Testimonials</a>
+      <a href="#contact" (click)="scrollToSection($event, 'contact')">Contact</a>
+      <a mat-stroked-button routerLink="/shop"><mat-icon>storefront</mat-icon>Browse products</a>
+      <a mat-flat-button color="primary" routerLink="/login"><mat-icon>login</mat-icon>Staff login</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">RELIABLE ELECTRICAL &amp; PLUMBING SERVICES</p>
+      <h1>Professional service built around your needs.</h1>
+      <p>Electrical works, plumbing support, rewiring and installation services delivered with clear communication and dependable follow-through.</p>
+      <div class="hero-actions">
+        <a mat-flat-button color="primary" href="#contact" (click)="scrollToSection($event, 'contact')">Get in touch</a>
+        <a mat-stroked-button routerLink="/shop">Browse products</a>
+      </div>
+      <div class="hero-trust">
+        <span><mat-icon>verified</mat-icon>Trusted local support</span>
+        <span><mat-icon>handyman</mat-icon>Professional service</span>
+        <span><mat-icon>support_agent</mat-icon>Clear communication</span>
+      </div>
+    </div>
+    <div class="hero-media">
+      <img src="/electrician-work.jpg" alt="Electrical service" />
+      <img src="/plumber-work.jpg" alt="Plumbing service" />
+      <div class="media-card"><mat-icon>verified</mat-icon><span><strong>Service-focused support</strong><small>Electrical · Plumbing · Installation</small></span></div>
+    </div>
+  </section>
+
+  <section class="services-section" id="services">
+    <p class="eyebrow">WHAT WE DO</p>
+    <h2>Services for everyday needs</h2>
+    <div class="service-grid">
+      @for (service of services; track service) {
+        <article>
+          <mat-icon>{{ service === 'Plumbing' ? 'plumbing' : 'electrical_services' }}</mat-icon>
+          <h3>{{ service }}</h3>
+          <p>Professional support for your electrical or plumbing requirement.</p>
+        </article>
+      }
+    </div>
+  </section>
+
+  <section class="areas-section" id="areas">
+    <div>
+      <p class="eyebrow">SERVICE COVERAGE</p>
+      <h2>Support for homes and commercial spaces</h2>
+      <p>Available for residential, office and small commercial electrical and plumbing requirements. Contact us to confirm coverage for your location.</p>
+    </div>
+    <div class="areas-list">
+      <span><mat-icon>home</mat-icon>Homes</span>
+      <span><mat-icon>apartment</mat-icon>Offices</span>
+      <span><mat-icon>store</mat-icon>Commercial premises</span>
+      <span><mat-icon>construction</mat-icon>New and renovation work</span>
+    </div>
+  </section>
+
+  <section class="testimonials-section" id="testimonials">
+    <p class="eyebrow">TESTIMONIALS</p>
+    <h2>Customer feedback</h2>
+    <div class="testimonial-card">
+      <mat-icon>format_quote</mat-icon>
+      <p>Customer testimonials will appear here as feedback is received.</p>
+      <span>Share your experience with us</span>
+    </div>
+  </section>
+
+  <section class="contact-section" id="contact">
+    <div>
+      <p class="eyebrow">CONTACT</p>
+      <h2>Talk to us</h2>
+      <p>Contact us for service availability, pricing and product enquiries.</p>
+    </div>
+    <div class="contact-grid">
+      <article><mat-icon>location_on</mat-icon><div><strong>Address</strong><span>{{ address }}</span></div></article>
+      <article><mat-icon>call</mat-icon><div><strong>Phone</strong><a [href]="'tel:' + phone">{{ phone }}</a></div></article>
+      <article><mat-icon>mail</mat-icon><div><strong>Email</strong><a [href]="'mailto:' + email">{{ email }}</a></div></article>
+    </div>
+  </section>
+
+  <footer>
+    <span>© {{ year }} {{ companyName }}</span>
+    <div><a href="#services" (click)="scrollToSection($event, 'services')">Services</a><a routerLink="/shop">Products</a><a routerLink="/login">Staff login</a></div>
+  </footer>
+</main>

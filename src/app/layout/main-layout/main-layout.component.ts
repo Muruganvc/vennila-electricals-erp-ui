@@ -126,7 +126,7 @@ export class MainLayoutComponent {
   };
 
   logout = (): void => {
-    this.auth.logout().subscribe(() => this.router.navigateByUrl('/login'));
+    this.auth.logout().subscribe(() => this.router.navigateByUrl('/'));
   };
 
   private refreshGuestOrderCount = (initial = false): void => {
