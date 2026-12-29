@@ -96,7 +96,10 @@ export class MainLayoutComponent {
   };
 
   canSee = (item: NavigationItem): boolean => {
-    if (item.role && !this.auth.hasRole(item.role)) return false;
+    if (item.role) {
+      const roles = Array.isArray(item.role) ? item.role : [item.role];
+      if (!roles.some((role) => this.auth.hasRole(role))) return false;
+    }
     if (item.children) return item.children.some((child) => this.canSee(child));
     return !item.permission || this.auth.hasPermission(item.permission);
   };

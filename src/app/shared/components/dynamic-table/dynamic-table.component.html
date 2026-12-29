@@ -69,6 +69,7 @@
                   <div class="action-buttons">
                     @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
                     @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
+                    @if (actions().includes('reset-password')) { <button mat-icon-button type="button" aria-label="Reset password" title="Reset password" (click)="action('reset-password', row)"><mat-icon>lock_reset</mat-icon></button> }
                     @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
                     @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
                   </div>

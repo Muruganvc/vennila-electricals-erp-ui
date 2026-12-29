@@ -15,6 +15,14 @@ export interface DatabaseBackupHistoryRecord {
   ipAddress: string | null;
   correlationId: string | null;
 }
+export interface PasswordResetRequestRecord {
+  id: number;
+  userId: number;
+  userName: string | null;
+  email: string | null;
+  requestedAt: string;
+  status: string;
+}
 @Injectable({ providedIn: 'root' })
 export class AdministrationService {
   private readonly api = inject(ApiService);
@@ -38,4 +46,8 @@ export class AdministrationService {
       pageSize: query.pageSize,
     });
   };
+  passwordResetRequests = (): Observable<readonly PasswordResetRequestRecord[]> =>
+    this.api.get<readonly PasswordResetRequestRecord[]>('auth/password-reset-requests');
+  resetUserPassword = (userId: number): Observable<{ defaultPassword: string }> =>
+    this.api.post<{ defaultPassword: string }, Record<string, never>>(`auth/password-reset/${userId}`, {});
 }

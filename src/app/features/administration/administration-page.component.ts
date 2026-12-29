@@ -85,7 +85,16 @@ export class AdministrationPageComponent {
   readonly selected = signal<AdminRecord | null>(null);
   readonly fields = signal<readonly DynamicFormField[]>([]);
   readonly canCreate = computed(() => this.auth.hasPermission(`${this.definition()?.permission}.create`));
-  readonly actions = computed<readonly RowAction[]>(() => ['view', ...(this.auth.hasPermission(`${this.definition()?.permission}.update`) ? ['edit' as const] : []), ...(this.auth.hasPermission(`${this.definition()?.permission}.delete`) ? ['delete' as const] : [])]);
+  readonly actions = computed<readonly RowAction[]>(() => {
+    const definition = this.definition();
+    const canManagePassword = this.feature() === 'users' && (this.auth.hasRole('Super Admin') || this.auth.hasRole('Admin'));
+    return [
+      'view',
+      ...(this.auth.hasPermission(`${definition?.permission}.update`) ? ['edit' as const] : []),
+      ...(canManagePassword ? ['reset-password' as const] : []),
+      ...(this.auth.hasPermission(`${definition?.permission}.delete`) ? ['delete' as const] : []),
+    ];
+  });
   readonly passwordFields: readonly DynamicFormField[] = [
     { name: 'currentPassword', label: 'Current password', type: 'password', required: true, row: 1, columns: 1, columnSpan: 1, validators: [Validators.minLength(8)] },
     { name: 'newPassword', label: 'New password', type: 'password', required: true, row: 2, columns: 2, columnSpan: 1, validators: [Validators.minLength(12)] },
@@ -124,7 +133,19 @@ export class AdministrationPageComponent {
     });
   };
 
-  startCreate = (): void => { if (!this.canCreate()) return; this.selected.set(null); this.mode.set('add'); this.readOnly.set(false); this.formOpen.set(true); };
+  startCreate = (): void => {
+    if (!this.canCreate()) return;
+    this.selected.set(null);
+    this.mode.set('add');
+    this.readOnly.set(false);
+    if (this.feature() === 'users') {
+      this.fields.set([
+        ...this.fields(),
+        { name: 'password', label: 'Initial password (optional; default: $email-local-part$)', type: 'password', row: 4, columns: 2, columnSpan: 1, validators: [Validators.minLength(12), Validators.maxLength(256)] },
+      ]);
+    }
+    this.formOpen.set(true);
+  };
   initialValue = (): Record<string, unknown> => {
     const selected = this.selected();
     return selected ? { ...selected, status: String(selected['status']).toLowerCase() === 'active' || selected['status'] === true } : { status: true };
@@ -169,6 +190,22 @@ export class AdministrationPageComponent {
 
   handleAction = (event: DynamicTableAction<AdminRecord>): void => {
     const definition = this.definition(); if (!definition) return;
+    if (event.action === 'reset-password') {
+      if (this.feature() !== 'users' || (!this.auth.hasRole('Super Admin') && !this.auth.hasRole('Admin'))) return;
+      const userName = String(event.row['userName'] ?? event.row['displayName'] ?? event.row['id']);
+      this.confirmation.confirm({
+        title: 'Reset password?',
+        message: `Reset ${userName}'s password to the default email-based password?`,
+        confirmLabel: 'Reset password',
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.service.resetUserPassword(event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: (result) => this.notify.success(`Password reset to ${result.defaultPassword}.`),
+          error: () => this.notify.error('Password could not be reset.'),
+        });
+      });
+      return;
+    }
     if (event.action === 'delete') {
       if (definition.resource === 'roles' && (event.row['isSystem'] === true || event.row['is_system'] === true)) {
         this.notify.error('Built-in access tiers cannot be deleted.');
@@ -181,7 +218,11 @@ export class AdministrationPageComponent {
       }); return;
     }
     if (event.action === 'edit' && !this.auth.hasPermission(`${definition.permission}.update`)) return;
-    this.selected.set(event.row); this.mode.set('edit'); this.readOnly.set(event.action === 'view'); this.formOpen.set(true);
+    this.selected.set(event.row);
+    this.mode.set('edit');
+    this.readOnly.set(event.action === 'view');
+    if (this.feature() === 'users') this.fields.set(this.fields().filter((field) => field.name !== 'password'));
+    this.formOpen.set(true);
   };
 
   submit = (value: Record<string, unknown>): void => {
@@ -191,7 +232,10 @@ export class AdministrationPageComponent {
     const definition = this.definition(); if (!definition || this.readOnly()) { this.closeForm(); return; }
     const selected = this.selected();
     if (!(selected ? this.auth.hasPermission(`${definition.permission}.update`) : this.canCreate())) return;
-    const body: Record<string, unknown> = { ...value, status: value['status'] === true ? 'Active' : 'Inactive' }; delete body['id']; delete body['lastLoginAt'];
+    const body: Record<string, unknown> = { ...value, status: value['status'] === true ? 'Active' : 'Inactive' };
+    delete body['id'];
+    delete body['lastLoginAt'];
+    if (selected && 'password' in body) delete body['password'];
     const request = selected ? this.service.update(definition.resource, selected.id, body) : this.service.create(definition.resource, body);
     request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notify.success(`${definition.singular} ${selected ? 'updated' : 'created'}.`); this.closeForm(); this.load(); }, error: () => this.notify.error(`${definition.singular} could not be saved.`) });
   };

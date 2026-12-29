@@ -86,6 +86,12 @@ export class AuthService {
     );
   };
 
+  requestPasswordReset = (email: string): Observable<{ message: string }> =>
+    this.api.post<{ message: string }, { email: string }>('auth/password-reset-request', { email });
+
+  resetPasswordForUser = (userId: number): Observable<{ defaultPassword: string }> =>
+    this.api.post<{ defaultPassword: string }, Record<string, never>>(`auth/password-reset/${userId}`, {});
+
   hasPermission = (permission: string): boolean => {
     const user = this.userState();
     return user?.roles.some((role) => role.toLowerCase() === 'super admin') || user?.permissions.includes(permission) || false;

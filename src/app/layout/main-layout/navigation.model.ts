@@ -3,7 +3,7 @@ export interface NavigationItem {
   icon: string;
   route?: string;
   permission?: string;
-  role?: string;
+  role?: string | readonly string[];
   children?: readonly NavigationItem[];
 }
 
@@ -66,6 +66,7 @@ export const NAVIGATION: readonly NavigationItem[] = [
     { label: 'Permissions', icon: 'key', route: '/administration/permissions', permission: 'permissions.read', role: 'Super Admin' },
     { label: 'Audit logs', icon: 'manage_search', route: '/administration/audit-logs', role: 'Super Admin' },
     { label: 'Database backups', icon: 'backup', route: '/administration/database-backups', role: 'Super Admin' },
+    { label: 'Password reset requests', icon: 'lock_reset', route: '/administration/password-reset-requests', role: ['Super Admin', 'Admin'] },
     { label: 'Company profile', icon: 'store', route: '/administration/company', permission: 'settings.read' },
     { label: 'Application settings', icon: 'settings', route: '/administration/settings', permission: 'settings.read' },
   ] },

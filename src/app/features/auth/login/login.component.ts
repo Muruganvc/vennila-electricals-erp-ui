@@ -22,6 +22,9 @@ export class LoginComponent {
   readonly demoAuthEnabled = environment.demoAuthEnabled;
   readonly demoCredentials = environment.demoCredentials;
   readonly submitting = signal(false);
+  readonly resetRequestOpen = signal(false);
+  readonly resetEmail = signal('');
+  readonly resetSubmitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
     email: [environment.demoAuthEnabled ? environment.demoCredentials.email : '', [Validators.required, Validators.email]],
@@ -40,6 +43,24 @@ export class LoginComponent {
     this.auth.login(this.form.getRawValue()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => this.router.navigateByUrl('/dashboard'),
       error: () => { this.error.set('Sign-in failed. Check your credentials or contact your administrator.'); this.submitting.set(false); },
+    });
+  };
+
+  requestPasswordReset = (): void => {
+    const email = this.resetEmail().trim();
+    if (!email || this.resetSubmitting()) return;
+    this.resetSubmitting.set(true);
+    this.auth.requestPasswordReset(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (response) => {
+        this.error.set(null);
+        this.resetRequestOpen.set(false);
+        this.resetSubmitting.set(false);
+        window.alert(response.message);
+      },
+      error: () => {
+        this.resetSubmitting.set(false);
+        window.alert('The reset request could not be submitted. Please try again.');
+      },
     });
   };
 }

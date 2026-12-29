@@ -77,6 +77,10 @@ export const routes: Routes = [
 				loadComponent: () => import('./features/administration/database-backup-history-page.component').then((module) => module.DatabaseBackupHistoryPageComponent),
 			},
 			{
+				path: 'administration/password-reset-requests',
+				loadComponent: () => import('./features/administration/password-reset-requests-page.component').then((module) => module.PasswordResetRequestsPageComponent),
+			},
+			{
 				path: 'administration/:feature',
 				canActivate: [featurePermissionGuard],
 				loadComponent: () => import('./features/administration/administration-page.component').then((module) => module.AdministrationPageComponent),
