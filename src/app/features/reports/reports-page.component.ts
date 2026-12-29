@@ -58,6 +58,19 @@ export class ReportsPageComponent {
   readonly definition = computed(() => REPORTS[this.feature()] ?? REPORTS['sales-report']);
   readonly rows = signal<readonly ReportRow[]>([]);
   readonly totals = signal<Record<string, number>>({});
+  readonly summaryEntries = computed(() => {
+    const totals = this.totals();
+    if (['daily-report', 'weekly-report', 'monthly-report', 'yearly-report', 'sales-report'].includes(this.feature())) {
+      return [
+        { key: 'gstAmount', label: 'GST', value: totals['gstAmount'] ?? 0 },
+        { key: 'amount', label: 'Amount', value: totals['amount'] ?? 0 },
+        { key: 'totalAmount', label: 'Total Amount', value: totals['totalAmount'] ?? 0 },
+      ];
+    }
+    return Object.entries(totals)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, value]) => ({ key, label: this.formatTotalLabel(key), value }));
+  });
   readonly generatedAt = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
@@ -110,6 +123,10 @@ export class ReportsPageComponent {
   };
 
   formatGeneratedAt = (value: string): string => { return formatUiDateTime(value); };
+  formatTotalLabel = (key: string): string => {
+    const label = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^gst\b/i, 'GST');
+    return label.charAt(0).toUpperCase() + label.slice(1);
+  };
 
   private rowsForExport = (): Record<string, unknown>[] => {
     return this.rows().map((row) => Object.fromEntries(this.definition().columns.map((column) => [

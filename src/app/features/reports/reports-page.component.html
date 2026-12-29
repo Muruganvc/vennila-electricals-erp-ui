@@ -34,7 +34,7 @@
   </form>
 </section>
 @if (hasRun() && !loading() && !error()) {
-  @if (hasTotals()) { <section class="totals-grid">@for (entry of totals() | keyvalue; track entry.key) { <article><span>{{ entry.key }}</span><strong>{{ entry.value | number:'1.2-2' }}</strong></article> }</section> }
+  @if (hasTotals()) { <section class="totals-grid">@for (entry of summaryEntries(); track entry.key) { <article><span>{{ entry.label }}</span><strong>{{ entry.value | number:'1.2-2' }}</strong></article> }</section> }
   <section class="report-panel"><div class="panel-heading"><div><h2>{{ definition().title }} details</h2><p>{{ rows().length }} rows @if (generatedAt()) { · Generated {{ formatGeneratedAt(generatedAt()!) }} }</p></div></div><app-dynamic-table [columns]="definition().columns" [rows]="rows()" [loading]="loading()" [actions]="[]" [totalCount]="rows().length" [exportFileName]="'inventra-' + feature()" /></section>
 } @else if (loading()) { <section class="state-panel"><span class="spinner"></span>Loading report data…</section> }
 @if (error()) { <section class="state-panel error-state" role="alert"><mat-icon>error_outline</mat-icon><div><strong>Report unavailable</strong><p>{{ error() }}</p><button mat-flat-button color="primary" type="button" (click)="run()">Try again</button></div></section> }
