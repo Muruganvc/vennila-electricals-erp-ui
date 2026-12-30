@@ -8,7 +8,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BaseChartDirective } from 'ng2-charts';
-import { ChartData, ChartOptions } from 'chart.js';
+import {
+  CategoryScale,
+  Filler,
+  Legend,
+  LinearScale,
+  LineController,
+  LineElement,
+  PointElement,
+  Tooltip,
+  ChartData,
+  ChartOptions,
+} from 'chart.js';
+import { provideCharts } from 'ng2-charts';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -23,6 +35,20 @@ import { DashboardSummary, DashboardTransaction, TopSellingProduct } from './das
   imports: [BaseChartDirective, DynamicTableComponent, MatButtonModule, MatIconModule, RouterLink],
   templateUrl: './dashboard.component.html',
   styleUrl: './dashboard.component.scss',
+  providers: [
+    provideCharts({
+      registerables: [
+        CategoryScale,
+        Filler,
+        Legend,
+        LinearScale,
+        LineController,
+        LineElement,
+        PointElement,
+        Tooltip,
+      ],
+    }),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardComponent {

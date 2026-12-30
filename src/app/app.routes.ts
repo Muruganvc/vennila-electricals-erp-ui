@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, permissionGuard } from './core/auth/auth.guard';
 import { featurePermissionGuard, superAdminGuard } from './core/auth/feature-permission.guard';
-import { MainLayoutComponent } from './layout/main-layout/main-layout.component';
 
 export const routes: Routes = [
   {
@@ -26,9 +25,12 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: MainLayoutComponent,
     canActivate: [authGuard],
     canActivateChild: [permissionGuard],
+    loadComponent: () =>
+      import('./layout/main-layout/main-layout.component').then(
+        (module) => module.MainLayoutComponent,
+      ),
     children: [
       {
         path: 'dashboard',

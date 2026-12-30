@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
   OnInit,
@@ -11,10 +12,12 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { Subject, distinctUntilChanged, map, of, switchMap, timer } from 'rxjs';
 import { ExportService } from '../../services/export.service';
 import {
   DynamicTableAction,
@@ -85,10 +88,26 @@ export class DynamicTableComponent<T extends object> implements OnInit {
 
   private readonly exports = inject(ExportService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly serverSearchChanges = new Subject<{ term: string; immediate: boolean }>();
   private pendingServerExport: 'excel' | 'csv' | 'pdf' | null = null;
   private serverExportBaselineRows: readonly T[] | null = null;
   private serverExportPageSize = 10;
   private serverExportPageIndex = 0;
+
+  constructor() {
+    this.serverSearchChanges
+      .pipe(
+        switchMap(({ term, immediate }) =>
+          immediate ? of(term) : timer(300).pipe(map(() => term)),
+        ),
+        distinctUntilChanged(),
+        takeUntilDestroyed(inject(DestroyRef)),
+      )
+      .subscribe((term) => {
+        this.appliedSearchTerm.set(term);
+        this.emitQuery();
+      });
+  }
 
   private readonly serverExportEffect = effect(() => {
     const rows = this.rows();
@@ -179,6 +198,10 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   setSearch = (value: string): void => {
     this.searchTerm.set(value);
     this.pageIndex.set(0);
+    if (this.serverSide()) {
+      this.serverSearchChanges.next({ term: value.trim(), immediate: false });
+      return;
+    }
     this.appliedSearchTerm.set(value.trim());
     this.emitQuery();
   };
@@ -186,6 +209,10 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   applySearch = (event: Event): void => {
     event.preventDefault();
     this.pageIndex.set(0);
+    if (this.serverSide()) {
+      this.serverSearchChanges.next({ term: this.searchTerm().trim(), immediate: true });
+      return;
+    }
     this.appliedSearchTerm.set(this.searchTerm().trim());
     this.emitQuery();
   };

@@ -758,6 +758,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_product_images_primary ON product_images (p
 CREATE INDEX IF NOT EXISTS ix_stock_balances_location_product ON stock_balances (stock_location_id, product_id) INCLUDE (quantity);
 CREATE INDEX IF NOT EXISTS ix_stock_movements_product_time ON stock_movements (product_id, occurred_at DESC) INCLUDE (stock_location_id, movement_type, quantity_in, quantity_out, balance_after, reference_number);
 CREATE INDEX IF NOT EXISTS ix_stock_movements_location_time ON stock_movements (stock_location_id, occurred_at DESC) INCLUDE (product_id, movement_type, quantity_in, quantity_out, balance_after);
+CREATE INDEX IF NOT EXISTS ix_stock_movements_occurred_id ON stock_movements (occurred_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_stock_movements_reference ON stock_movements (reference_type, reference_id) WHERE reference_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS ix_stock_transfers_date_status ON stock_transfers (transfer_date DESC, status) INCLUDE (transfer_number, from_location_id, to_location_id);
 CREATE INDEX IF NOT EXISTS ix_purchase_invoices_date_supplier ON purchase_invoices (invoice_date DESC, supplier_id) INCLUDE (invoice_number, status, total_amount);
@@ -765,6 +766,10 @@ CREATE INDEX IF NOT EXISTS ix_sales_invoices_date_customer ON sales_invoices (in
 CREATE INDEX IF NOT EXISTS ix_sales_invoice_lines_product ON sales_invoice_lines (product_id, sales_invoice_id) INCLUDE (quantity, line_total);
 CREATE INDEX IF NOT EXISTS ix_guest_orders_status_created_at ON guest_orders (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS ix_purchase_invoice_lines_product ON purchase_invoice_lines (product_id, purchase_invoice_id) INCLUDE (quantity, line_total);
+CREATE INDEX IF NOT EXISTS ix_sales_returns_date_id ON sales_returns (return_date DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_purchase_returns_date_id ON purchase_returns (return_date DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_customer_payments_paid_id ON customer_payments (paid_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS ix_supplier_payments_paid_id ON supplier_payments (paid_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS ix_supplier_payment_allocations_invoice ON supplier_payment_allocations (purchase_invoice_id) INCLUDE (supplier_payment_id, amount);
 CREATE INDEX IF NOT EXISTS ix_customer_payment_allocations_invoice ON customer_payment_allocations (sales_invoice_id) INCLUDE (customer_payment_id, amount);
 CREATE INDEX IF NOT EXISTS ix_audit_logs_entity_time ON audit_logs (entity_type, entity_id, occurred_at DESC);
