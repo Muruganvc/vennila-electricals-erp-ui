@@ -6,7 +6,7 @@ import { ApiService } from '../services/api.service';
 import { AuthSession, AuthUser, LoginRequest } from './auth.models';
 import { environment } from '../../../environments/environment';
 
-const INACTIVITY_TIMEOUT_MS = 60 * 1000;
+const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
