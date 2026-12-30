@@ -14,10 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
 import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynamic-form.component';
-import {
-  DynamicFormField,
-  DynamicFormOption,
-} from '../../shared/components/dynamic-form/dynamic-form.models';
+import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
 import {
   DynamicTableAction,

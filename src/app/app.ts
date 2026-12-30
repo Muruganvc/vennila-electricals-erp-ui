@@ -12,14 +12,17 @@ import { LoadingService } from './core/services/loading.service';
 export class App {
   readonly theme = inject(ThemeService);
   private readonly loading = inject(LoadingService);
-  private readonly loadingEffect = effect(() => {
-    if (this.loading.isLoading()) return;
-    queueMicrotask(() => {
-      document
-        .querySelectorAll<HTMLButtonElement>('button.api-button-loading')
-        .forEach((button) => this.clearButtonLoading(button));
+
+  constructor() {
+    effect(() => {
+      if (this.loading.isLoading()) return;
+      queueMicrotask(() => {
+        document
+          .querySelectorAll<HTMLButtonElement>('button.api-button-loading')
+          .forEach((button) => this.clearButtonLoading(button));
+      });
     });
-  });
+  }
 
   @HostListener('document:click', ['$event'])
   handleButtonClick = (event: MouseEvent): void => {

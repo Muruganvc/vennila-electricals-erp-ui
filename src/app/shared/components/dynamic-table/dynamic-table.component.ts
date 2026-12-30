@@ -27,6 +27,13 @@ import {
 } from './dynamic-table.models';
 import { formatUiDate } from '../../utils/date-format';
 
+const CURRENCY_FORMATTER = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2,
+});
+const NUMBER_FORMATTER = new Intl.NumberFormat('en-IN');
+
 @Component({
   selector: 'app-dynamic-table',
   standalone: true,
@@ -107,19 +114,18 @@ export class DynamicTableComponent<T extends object> implements OnInit {
         this.appliedSearchTerm.set(term);
         this.emitQuery();
       });
+    effect(() => {
+      const rows = this.rows();
+      const format = this.pendingServerExport;
+      if (!format || rows === this.serverExportBaselineRows) return;
+
+      this.pendingServerExport = null;
+      this.exportFormat(format, rows, true);
+      this.pageSize.set(this.serverExportPageSize);
+      this.pageIndex.set(this.serverExportPageIndex);
+      queueMicrotask(() => this.emitQuery());
+    });
   }
-
-  private readonly serverExportEffect = effect(() => {
-    const rows = this.rows();
-    const format = this.pendingServerExport;
-    if (!format || rows === this.serverExportBaselineRows) return;
-
-    this.pendingServerExport = null;
-    this.exportFormat(format, rows, true);
-    this.pageSize.set(this.serverExportPageSize);
-    this.pageIndex.set(this.serverExportPageIndex);
-    queueMicrotask(() => this.emitQuery());
-  });
 
   @HostListener('document:click', ['$event'])
   closeColumnPicker = (event: MouseEvent): void => {
@@ -184,13 +190,8 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   formatted = (row: T, column: DynamicTableColumn<T>): string => {
     const raw = (row as Record<string, unknown>)[column.key];
     if (raw === null || raw === undefined || raw === '') return '—';
-    if (column.type === 'currency')
-      return new Intl.NumberFormat('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 2,
-      }).format(Number(raw));
-    if (column.type === 'number') return new Intl.NumberFormat('en-IN').format(Number(raw));
+    if (column.type === 'currency') return CURRENCY_FORMATTER.format(Number(raw));
+    if (column.type === 'number') return NUMBER_FORMATTER.format(Number(raw));
     if (column.type === 'date') return formatUiDate(String(raw));
     return String(raw);
   };

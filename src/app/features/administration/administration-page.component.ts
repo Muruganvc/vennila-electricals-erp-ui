@@ -29,7 +29,6 @@ import {
 import { TEN_DIGIT_PHONE_NUMBER_PATTERN } from '../../shared/utils/phone-number';
 import { AdministrationService, AdminRecord } from './administration.service';
 import { PageResponse } from '../../core/models/api.models';
-import { DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
 
 interface AdminDefinition {
   title: string;

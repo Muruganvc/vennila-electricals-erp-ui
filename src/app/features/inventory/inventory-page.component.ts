@@ -14,17 +14,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynamic-form.component';
-import {
-  DynamicFormField,
-  DynamicFormOption,
-} from '../../shared/components/dynamic-form/dynamic-form.models';
+import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
 import {
   DynamicTableColumn,
   DynamicTableQuery,
 } from '../../shared/components/dynamic-table/dynamic-table.models';
 import { InventoryService } from './inventory.service';
-import { StockMovement, StockRecord } from './inventory.models';
 
 type InventoryRow = Record<string, unknown> & { id?: number };
 

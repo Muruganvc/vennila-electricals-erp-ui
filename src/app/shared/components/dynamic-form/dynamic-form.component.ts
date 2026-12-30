@@ -169,7 +169,6 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const compactQuery = normalize(query);
     const terms = query.split(/[^a-z0-9]+/).filter(Boolean);
     return options.filter((option) => {
-      const label = option.label.toLocaleLowerCase();
       const compactLabel = normalize(option.label);
       const containsReorderedQuery =
         compactQuery.length >= 4 &&
