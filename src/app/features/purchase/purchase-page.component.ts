@@ -241,7 +241,7 @@ export class CommercePageComponent {
     );
   });
   readonly displayProduct = (value: unknown): string =>
-    isProductOption(value) ? (this.isSales() ? this.productDisplayLabel(value) : value.label) : '';
+    isProductOption(value) ? this.productDisplayLabel(value) : '';
   readonly partyOptions = signal<readonly DynamicFormOption[]>([]);
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
@@ -1352,20 +1352,7 @@ export class CommercePageComponent {
         .options<ProductOption>('lookups/products')
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (items) => {
-            if (
-              items.length &&
-              items.some((product) =>
-                product.brandId === undefined
-                  ? !product.brandName && !product.companyName
-                  : product.brandId !== null && (!product.brandName || !product.companyName),
-              )
-            ) {
-              this.enrichSalesProductBrands(items);
-            } else {
-              this.productOptions.set(items);
-            }
-          },
+          next: (items) => this.loadProductOptionsWithBrands(items),
           error: () => this.notify.error('Product options could not be loaded.'),
         });
     } else {
@@ -1373,13 +1360,28 @@ export class CommercePageComponent {
         .options<ProductOption>('lookups/products')
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
-          next: (items) => this.productOptions.set(items),
+          next: (items) => this.loadProductOptionsWithBrands(items),
           error: () => this.notify.error('Product options could not be loaded.'),
         });
     }
   };
 
-  private enrichSalesProductBrands = (
+  private loadProductOptionsWithBrands = (options: readonly ProductOption[]): void => {
+    if (
+      options.length &&
+      options.some((product) =>
+        product.brandId === undefined
+          ? !product.brandName && !product.companyName
+          : product.brandId !== null && (!product.brandName || !product.companyName),
+      )
+    ) {
+      this.enrichProductBrands(options);
+      return;
+    }
+    this.productOptions.set(options);
+  };
+
+  private enrichProductBrands = (
     options: readonly ProductOption[],
     page = 1,
     loaded: readonly ProductCatalogRecord[] = [],
@@ -1392,7 +1394,7 @@ export class CommercePageComponent {
         next: (result) => {
           const products = [...loaded, ...result.items];
           if (products.length < result.totalCount) {
-            this.enrichSalesProductBrands(options, page + 1, products);
+            this.enrichProductBrands(options, page + 1, products);
             return;
           }
           if (
@@ -1400,9 +1402,9 @@ export class CommercePageComponent {
               (product) => product.brandId != null && (!product.brandName || !product.companyName),
             )
           ) {
-            this.loadSalesBrandCatalog(options, products);
+            this.loadBrandCatalog(options, products);
           } else {
-            this.applySalesBrandDetails(options, products, []);
+            this.applyProductBrandDetails(options, products, []);
           }
         },
         error: () => {
@@ -1412,7 +1414,7 @@ export class CommercePageComponent {
       });
   };
 
-  private loadSalesBrandCatalog = (
+  private loadBrandCatalog = (
     options: readonly ProductOption[],
     products: readonly ProductCatalogRecord[],
     page = 1,
@@ -1425,19 +1427,19 @@ export class CommercePageComponent {
         next: (result) => {
           const brands = [...loaded, ...result.items];
           if (brands.length < result.totalCount) {
-            this.loadSalesBrandCatalog(options, products, page + 1, brands);
+            this.loadBrandCatalog(options, products, page + 1, brands);
             return;
           }
-          this.applySalesBrandDetails(options, products, brands);
+          this.applyProductBrandDetails(options, products, brands);
         },
         error: () => {
-          this.applySalesBrandDetails(options, products, []);
+          this.applyProductBrandDetails(options, products, []);
           this.notify.error('Brand names loaded, but company names could not be retrieved.');
         },
       });
   };
 
-  private applySalesBrandDetails = (
+  private applyProductBrandDetails = (
     options: readonly ProductOption[],
     products: readonly ProductCatalogRecord[],
     brands: readonly BrandCatalogRecord[],

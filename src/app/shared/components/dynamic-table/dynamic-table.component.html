@@ -111,26 +111,29 @@
                       ></ng-container>
                     } @else if (column.type === 'status') {
                       @let status = value(row, column.key).toLowerCase();
-                      <span
-                        class="status-icon"
-                        [class.status-active]="
-                          ['active', 'enabled', 'yes', 'true', 'paid'].includes(status)
-                        "
-                        [class.status-warning]="['pending', 'low stock'].includes(status)"
-                        [class.status-inactive]="
-                          ['inactive', 'disabled', 'no', 'false', 'overdue'].includes(status)
-                        "
-                        [attr.aria-label]="formatted(row, column)"
-                        [attr.title]="formatted(row, column)"
-                      >
-                        <mat-icon aria-hidden="true">{{
-                          ['active', 'enabled', 'yes', 'true', 'paid'].includes(status)
-                            ? 'check_circle'
-                            : ['pending', 'low stock'].includes(status)
-                              ? 'warning'
-                              : 'cancel'
-                        }}</mat-icon>
-                      </span>
+                      @if (['active', 'enabled', 'yes', 'true', 'paid'].includes(status)) {
+                        <span
+                          class="status-icon status-active"
+                          [attr.aria-label]="formatted(row, column)"
+                          [attr.title]="formatted(row, column)"
+                        >
+                          <mat-icon aria-hidden="true">check_circle</mat-icon>
+                        </span>
+                      } @else {
+                        <span
+                          class="status-icon"
+                          [class.status-warning]="['pending', 'low stock'].includes(status)"
+                          [class.status-inactive]="
+                            ['inactive', 'disabled', 'no', 'false', 'overdue'].includes(status)
+                          "
+                          [attr.aria-label]="formatted(row, column)"
+                          [attr.title]="formatted(row, column)"
+                        >
+                          <mat-icon aria-hidden="true">{{
+                            ['pending', 'low stock'].includes(status) ? 'warning' : 'cancel'
+                          }}</mat-icon>
+                        </span>
+                      }
                     } @else {
                       {{ formatted(row, column) }}
                     }

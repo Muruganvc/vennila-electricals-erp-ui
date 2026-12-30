@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
@@ -37,7 +37,6 @@ import { MasterDataService } from './master-data.service';
     DynamicTableComponent,
     MatButtonModule,
     MatIconModule,
-    RouterLink,
   ],
   templateUrl: './master-data-page.component.html',
   styleUrl: './master-data-page.component.scss',

@@ -75,7 +75,7 @@ tbody tr:hover .actions-cell { background: var(--surface-subtle); }
 }
 .status-icon { display: inline-grid; width: 1.65rem; height: 1.65rem; place-items: center; color: #475467; }
 .status-icon mat-icon { width: 1.35rem; height: 1.35rem; font-size: 1.35rem; line-height: 1.35rem; }
-.status-active { color: #16a34a; }
+.status-icon.status-active { border: 1px solid #abefc6; border-radius: 50%; background: #ecfdf3; color: #067647; }
 .status-warning { color: #d97706; }
 .status-inactive { color: #dc2626; }
 .state-cell { height: 10rem; text-align: center; color: var(--text-secondary); }

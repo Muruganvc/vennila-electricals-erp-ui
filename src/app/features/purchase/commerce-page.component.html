@@ -239,7 +239,7 @@
             <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayProduct">
               @for (product of filteredProductOptions(); track product.value) {
                 <mat-option [value]="product"
-                  >{{ isSales() ? productDisplayLabel(product) : product.label }}
+                  >{{ productDisplayLabel(product) }}
                   @if (product.currentStock !== undefined) {
                     · Available {{ product.currentStock }}
                   }
