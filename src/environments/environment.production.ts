@@ -3,10 +3,10 @@ export const environment = {
   apiBaseUrl: 'https://vennila-electricals-erp-api.onrender.com/api',
   companyName: 'Vennila Electricals and Rewing Works',
   publicSite: {
-    address: 'temp addrees now',
-    phone: '999999999',
-    email: 'vcmuruganmca',
-    services: ['Electrical works', 'Plumbing', 'Rewiring', 'Installation'],
+    address: 'Op.Govt.Higher Secondary School, Theerthamalai, Harur, Dharmapuri, Tamil Nadu 606202',
+    phone: '9994277980',
+    email: 'vcmuruganmca@gmail.com',
+    services: ['Electrical works', 'Plumbing', 'Rewiring', 'Installation','Motor winding', 'Motor repairing', 'Motor servicing', 'Motor maintenance'],
   },
   demoAuthEnabled: false,
   demoCredentials: {
