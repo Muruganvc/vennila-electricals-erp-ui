@@ -1,4 +1,16 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnChanges, OnInit, SimpleChanges, computed, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnChanges,
+  OnInit,
+  SimpleChanges,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -16,7 +28,19 @@ import { DynamicFormField, DynamicFormOption, DynamicFormRow } from './dynamic-f
 @Component({
   selector: 'app-dynamic-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MatAutocompleteModule, MatButtonModule, MatCheckboxModule, MatDatepickerModule, MatFormFieldModule, MatInputModule, MatNativeDateModule, MatRadioModule, MatSelectModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    MatAutocompleteModule,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatDatepickerModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatNativeDateModule,
+    MatRadioModule,
+    MatSelectModule,
+  ],
   templateUrl: './dynamic-form.component.html',
   styleUrl: './dynamic-form.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,7 +72,9 @@ export class DynamicFormComponent implements OnChanges, OnInit {
         throw new Error(`Dynamic form row ${field.row} must use one consistent columns value.`);
       }
       if (field.columnSpan < 1 || field.columnSpan > group.columns) {
-        throw new Error(`Dynamic form field "${field.name}" has a columnSpan outside its row grid.`);
+        throw new Error(
+          `Dynamic form field "${field.name}" has a columnSpan outside its row grid.`,
+        );
       }
       group.fields.push(field);
     }
@@ -77,8 +103,12 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       const currentValues = this.form.getRawValue();
       for (const field of this.fields()) {
-        if (field.clearOnChange?.length && !Object.is(this.previousValues[field.name], currentValues[field.name])) {
-          for (const name of field.clearOnChange) this.form.controls[name]?.reset(null, { emitEvent: false });
+        if (
+          field.clearOnChange?.length &&
+          !Object.is(this.previousValues[field.name], currentValues[field.name])
+        ) {
+          for (const name of field.clearOnChange)
+            this.form.controls[name]?.reset(null, { emitEvent: false });
         }
       }
       this.syncConditionalFields();
@@ -97,18 +127,28 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const control = this.form.controls[field.name];
     if (!control?.errors || !control.touched) return '';
     const firstError = Object.keys(control.errors)[0];
-    return field.validationMessages?.[firstError] ?? (firstError === 'required' ? `${field.label} is required.` : `${field.label} is invalid.`);
+    return (
+      field.validationMessages?.[firstError] ??
+      (firstError === 'required' ? `${field.label} is required.` : `${field.label} is invalid.`)
+    );
   };
 
-  displayOption = (options: readonly DynamicFormOption[], field: DynamicFormField): ((value: unknown) => string) =>
+  displayOption =
+    (
+      options: readonly DynamicFormOption[],
+      field: DynamicFormField,
+    ): ((value: unknown) => string) =>
     (value) => {
       if (value === null || value === undefined || value === '') return '';
       const option = options.find((item) => String(item.value) === String(value));
       if (option) return option.label;
 
-      const nameField = field.name === 'brandId' ? 'brandName'
-        : field.name === 'categoryId' ? 'categoryName'
-          : null;
+      const nameField =
+        field.name === 'brandId'
+          ? 'brandName'
+          : field.name === 'categoryId'
+            ? 'categoryName'
+            : null;
       const existingName = nameField ? this.initialValue()[nameField] : null;
       return typeof existingName === 'string' && existingName.trim() ? existingName : String(value);
     };
@@ -122,19 +162,23 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const query = value.trim().toLocaleLowerCase();
     if (!query) return options;
 
-    const normalize = (text: string): string =>
-      text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '');
+    const normalize = (text: string): string => text.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '');
     const compactQuery = normalize(query);
     const terms = query.split(/[^a-z0-9]+/).filter(Boolean);
     return options.filter((option) => {
       const label = option.label.toLocaleLowerCase();
       const compactLabel = normalize(option.label);
-      const containsReorderedQuery = compactQuery.length >= 4 && [...new Set(compactQuery)].every(
-        (character) => compactLabel.split(character).length - 1 >= compactQuery.split(character).length - 1,
+      const containsReorderedQuery =
+        compactQuery.length >= 4 &&
+        [...new Set(compactQuery)].every(
+          (character) =>
+            compactLabel.split(character).length - 1 >= compactQuery.split(character).length - 1,
+        );
+      return (
+        (compactQuery.length > 0 && compactLabel.includes(compactQuery)) ||
+        containsReorderedQuery ||
+        (terms.length > 0 && terms.every((term) => compactLabel.includes(normalize(term))))
       );
-      return compactQuery.length > 0 && compactLabel.includes(compactQuery)
-        || containsReorderedQuery
-        || terms.length > 0 && terms.every((term) => compactLabel.includes(normalize(term)));
     });
   };
 
@@ -150,11 +194,16 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const values = this.form.getRawValue();
     for (const field of this.fields()) {
       let value = values[field.name];
-      if (field.type === 'autocomplete' && typeof value === 'string' && /^\d+$/.test(value.trim())) {
+      if (
+        field.type === 'autocomplete' &&
+        typeof value === 'string' &&
+        /^\d+$/.test(value.trim())
+      ) {
         value = Number(value);
         values[field.name] = value;
       }
-      if (field.type === 'date' && value instanceof Date) values[field.name] = this.formatDateValue(value);
+      if (field.type === 'date' && value instanceof Date)
+        values[field.name] = this.formatDateValue(value);
     }
     this.submitted.emit(values);
   };
@@ -179,7 +228,11 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     if (!match) return value;
     const [, year, month, day] = match;
     const date = new Date(Number(year), Number(month) - 1, Number(day));
-    return date.getFullYear() === Number(year) && date.getMonth() === Number(month) - 1 && date.getDate() === Number(day) ? date : null;
+    return date.getFullYear() === Number(year) &&
+      date.getMonth() === Number(month) - 1 &&
+      date.getDate() === Number(day)
+      ? date
+      : null;
   };
 
   private formatDateValue = (date: Date): string => {
@@ -203,10 +256,16 @@ export class DynamicFormComponent implements OnChanges, OnInit {
       const control = this.form.controls[field.name];
       if (!control) {
         const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
-        this.form.addControl(field.name, new FormControl<unknown>({
-          value: field.type === 'date' ? this.parseDateValue(initialValue) : initialValue,
-          disabled,
-        }, { validators }));
+        this.form.addControl(
+          field.name,
+          new FormControl<unknown>(
+            {
+              value: field.type === 'date' ? this.parseDateValue(initialValue) : initialValue,
+              disabled,
+            },
+            { validators },
+          ),
+        );
         continue;
       }
 
@@ -238,7 +297,9 @@ export class DynamicFormComponent implements OnChanges, OnInit {
       const control = this.form.controls[field.name];
       if (!control) continue;
       const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
-      control.reset(field.type === 'date' ? this.parseDateValue(initialValue) : initialValue, { emitEvent: false });
+      control.reset(field.type === 'date' ? this.parseDateValue(initialValue) : initialValue, {
+        emitEvent: false,
+      });
       if (field.disabled || this.readonlyMode()) control.disable({ emitEvent: false });
       else control.enable({ emitEvent: false });
     }

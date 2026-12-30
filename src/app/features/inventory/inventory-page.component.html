@@ -1,11 +1,39 @@
-<header class="page-header"><div><p class="eyebrow">INVENTORY</p><h1>{{ title() }}</h1><p class="page-subtitle">Monitor stock levels and review inventory movements.</p></div>
-  @if (!isAction()) { <a mat-stroked-button routerLink="/inventory/stock-movement"><mat-icon>history</mat-icon> Movement history</a> }
+<header class="page-header">
+  <div>
+    <p class="eyebrow">INVENTORY</p>
+    <h1>{{ title() }}</h1>
+    <p class="page-subtitle">Monitor stock levels and review inventory movements.</p>
+  </div>
+  @if (!isAction()) {
+    <a mat-stroked-button routerLink="/inventory/stock-movement"
+      ><mat-icon>history</mat-icon> Movement history</a
+    >
+  }
 </header>
 @if (isAction()) {
   <section class="operation-panel">
-    <div class="operation-icon"><mat-icon>{{ feature() === 'stock-transfer' ? 'swap_horiz' : feature() === 'stock-entry' ? 'add_box' : 'tune' }}</mat-icon></div>
+    <div class="operation-icon">
+      <mat-icon>{{
+        feature() === 'stock-transfer'
+          ? 'swap_horiz'
+          : feature() === 'stock-entry'
+            ? 'add_box'
+            : 'tune'
+      }}</mat-icon>
+    </div>
     <div class="operation-heading">
-      <div><h2>{{ title() }}</h2><p>{{ feature() === 'stock-transfer' ? 'Move quantity between stock locations.' : feature() === 'stock-entry' ? 'Record opening or received stock with a reference.' : 'Use a positive quantity to increase stock and a negative quantity to decrease stock.' }}</p></div>
+      <div>
+        <h2>{{ title() }}</h2>
+        <p>
+          {{
+            feature() === 'stock-transfer'
+              ? 'Move quantity between stock locations.'
+              : feature() === 'stock-entry'
+                ? 'Record opening or received stock with a reference.'
+                : 'Use a positive quantity to increase stock and a negative quantity to decrease stock.'
+          }}
+        </p>
+      </div>
       @if (isAction() && selectedProductStock() !== null) {
         <div class="selected-stock-summary" role="status">
           <mat-icon aria-hidden="true">inventory_2</mat-icon>
@@ -14,11 +42,40 @@
         </div>
       }
     </div>
-    @if (!canSubmit()) { <div class="permission-warning" role="status"><mat-icon>lock</mat-icon> Your account cannot submit this stock operation.</div> }
-    <app-dynamic-form [fields]="fields()" [initialValue]="initialValue()" [resetRequest]="formResetRequest()" [submitLabel]="saving() ? 'Saving…' : feature() === 'stock-transfer' ? 'Transfer stock' : 'Record movement'" (submitted)="save($event)" (valueChanged)="handleFormValueChange($event)" />
+    @if (!canSubmit()) {
+      <div class="permission-warning" role="status">
+        <mat-icon>lock</mat-icon> Your account cannot submit this stock operation.
+      </div>
+    }
+    <app-dynamic-form
+      [fields]="fields()"
+      [initialValue]="initialValue()"
+      [resetRequest]="formResetRequest()"
+      [submitLabel]="
+        saving() ? 'Saving…' : feature() === 'stock-transfer' ? 'Transfer stock' : 'Record movement'
+      "
+      (submitted)="save($event)"
+      (valueChanged)="handleFormValueChange($event)"
+    />
   </section>
 } @else {
-  <section class="data-panel"><div class="panel-heading"><div><h2>{{ title() }}</h2><p>Review stock balances and movement history.</p></div></div>
-    <app-dynamic-table [columns]="columns()" [rows]="records()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="[]" [exportFileName]="'inventra-' + feature()" (queryChange)="load($event)" />
+  <section class="data-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>{{ title() }}</h2>
+        <p>Review stock balances and movement history.</p>
+      </div>
+    </div>
+    <app-dynamic-table
+      [columns]="columns()"
+      [rows]="records()"
+      [loading]="loading()"
+      [error]="error()"
+      [totalCount]="totalCount()"
+      [serverSide]="true"
+      [actions]="[]"
+      [exportFileName]="'inventra-' + feature()"
+      (queryChange)="load($event)"
+    />
   </section>
 }

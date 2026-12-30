@@ -1,34 +1,142 @@
 <header class="page-header">
-  <div><p class="eyebrow">OVERVIEW</p><h1>Dashboard</h1><p class="page-subtitle">A live view of your electrical and plumbing business.</p></div>
-  <button mat-stroked-button type="button" (click)="load()"><mat-icon>refresh</mat-icon> Refresh</button>
+  <div>
+    <p class="eyebrow">OVERVIEW</p>
+    <h1>Dashboard</h1>
+    <p class="page-subtitle">A live view of your electrical and plumbing business.</p>
+  </div>
+  <button mat-stroked-button type="button" (click)="load()">
+    <mat-icon>refresh</mat-icon> Refresh
+  </button>
 </header>
 
 @if (loading()) {
-  <section class="loading-panel" aria-live="polite"><span class="large-spinner"></span><span>Loading your business overview…</span></section>
+  <section class="loading-panel" aria-live="polite">
+    <span class="large-spinner"></span><span>Loading your business overview…</span>
+  </section>
 } @else if (error()) {
-  <section class="error-panel" role="alert"><div class="error-icon"><mat-icon>cloud_off</mat-icon></div><div><h2>Dashboard unavailable</h2><p>{{ error() }}</p><button mat-flat-button color="primary" type="button" (click)="load()">Try again</button></div></section>
+  <section class="error-panel" role="alert">
+    <div class="error-icon"><mat-icon>cloud_off</mat-icon></div>
+    <div>
+      <h2>Dashboard unavailable</h2>
+      <p>{{ error() }}</p>
+      <button mat-flat-button color="primary" type="button" (click)="load()">Try again</button>
+    </div>
+  </section>
 } @else if (summary(); as data) {
   <section class="metrics-grid" aria-label="Business summary">
     @for (metric of metricCards(); track metric.label) {
       <article [class]="'metric-card metric-' + metric.tone">
-        <div class="metric-top"><span>{{ metric.label }}</span><span class="metric-icon"><mat-icon>{{ metric.icon }}</mat-icon></span></div>
-        <strong class="metric-value">{{ metric.value }}</strong><span class="metric-note">{{ metric.note }}</span>
+        <div class="metric-top">
+          <span>{{ metric.label }}</span><span class="metric-icon"
+            ><mat-icon>{{ metric.icon }}</mat-icon></span
+          >
+        </div>
+        <strong class="metric-value">{{ metric.value }}</strong><span class="metric-note">{{
+          metric.note
+        }}</span>
       </article>
     }
   </section>
 
   <section class="dashboard-grid">
-    <article class="panel chart-panel"><div class="panel-heading"><div><h2>Sales &amp; purchases</h2><p>Monthly comparison</p></div><span class="period-pill">Last 12 months</span></div><div class="chart-wrap"><canvas baseChart [type]="'line'" [data]="chartData()" [options]="chartOptions" aria-label="Sales and purchases chart"></canvas></div></article>
-    <article class="panel stock-panel"><div class="panel-heading"><div><h2>Stock alerts</h2><p>Replenishment overview</p></div><mat-icon class="heading-icon">inventory</mat-icon></div>
-      <div class="stock-alert low-stock"><span class="alert-symbol low"><mat-icon>priority_high</mat-icon></span><div><strong>{{ number(data.lowStockProducts) }}</strong><span>Products at low stock</span></div><span class="alert-caption">Review</span></div>
-      <div class="stock-alert out-stock"><span class="alert-symbol out"><mat-icon>remove_shopping_cart</mat-icon></span><div><strong>{{ number(data.outOfStockProducts) }}</strong><span>Products out of stock</span></div><span class="alert-caption">Urgent</span></div>
-      <a class="stock-link" routerLink="/inventory/low-stock">View stock report <mat-icon>arrow_forward</mat-icon></a>
+    <article class="panel chart-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Sales &amp; purchases</h2>
+          <p>Monthly comparison</p>
+        </div>
+        <span class="period-pill">Last 12 months</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas
+          baseChart
+          [type]="'line'"
+          [data]="chartData()"
+          [options]="chartOptions"
+          aria-label="Sales and purchases chart"
+        ></canvas>
+      </div>
+    </article>
+    <article class="panel stock-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Stock alerts</h2>
+          <p>Replenishment overview</p>
+        </div>
+        <mat-icon class="heading-icon">inventory</mat-icon>
+      </div>
+      <div class="stock-alert low-stock">
+        <span class="alert-symbol low"><mat-icon>priority_high</mat-icon></span>
+        <div>
+          <strong>{{ number(data.lowStockProducts) }}</strong><span>Products at low stock</span>
+        </div>
+        <span class="alert-caption">Review</span>
+      </div>
+      <div class="stock-alert out-stock">
+        <span class="alert-symbol out"><mat-icon>remove_shopping_cart</mat-icon></span>
+        <div>
+          <strong>{{ number(data.outOfStockProducts) }}</strong><span>Products out of stock</span>
+        </div>
+        <span class="alert-caption">Urgent</span>
+      </div>
+      <a class="stock-link" routerLink="/inventory/low-stock"
+        >View stock report <mat-icon>arrow_forward</mat-icon></a
+      >
     </article>
   </section>
 
-  <section class="panel table-panel"><div class="panel-heading"><div><h2>Top-selling products</h2><p>Best performers by quantity sold</p></div></div><app-dynamic-table [columns]="topProductColumns" [rows]="data.topSellingProducts" [loading]="false" [actions]="[]" [totalCount]="data.topSellingProducts.length" [exportFileName]="'top-selling-products'" /></section>
+  <section class="panel table-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>Top-selling products</h2>
+        <p>Best performers by quantity sold</p>
+      </div>
+    </div>
+    <app-dynamic-table
+      [columns]="topProductColumns"
+      [rows]="data.topSellingProducts"
+      [loading]="false"
+      [actions]="[]"
+      [totalCount]="data.topSellingProducts.length"
+      [exportFileName]="'top-selling-products'"
+    />
+  </section>
   <section class="transactions-grid">
-    <article class="panel table-panel"><div class="panel-heading"><div><h2>Recent sales</h2><p>Latest customer invoices</p></div><a routerLink="/sales/sales-invoices">View all</a></div><app-dynamic-table [columns]="transactionColumns" [rows]="data.recentSales" [loading]="false" [actions]="[]" [totalCount]="data.recentSales.length" [pageSizeOptions]="[5, 10]" [exportFileName]="'recent-sales'" /></article>
-    <article class="panel table-panel"><div class="panel-heading"><div><h2>Recent purchases</h2><p>Latest supplier invoices</p></div><a routerLink="/purchase/purchase-invoices">View all</a></div><app-dynamic-table [columns]="transactionColumns" [rows]="data.recentPurchases" [loading]="false" [actions]="[]" [totalCount]="data.recentPurchases.length" [pageSizeOptions]="[5, 10]" [exportFileName]="'recent-purchases'" /></article>
+    <article class="panel table-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Recent sales</h2>
+          <p>Latest customer invoices</p>
+        </div>
+        <a routerLink="/sales/sales-invoices">View all</a>
+      </div>
+      <app-dynamic-table
+        [columns]="transactionColumns"
+        [rows]="data.recentSales"
+        [loading]="false"
+        [actions]="[]"
+        [totalCount]="data.recentSales.length"
+        [pageSizeOptions]="[5, 10]"
+        [exportFileName]="'recent-sales'"
+      />
+    </article>
+    <article class="panel table-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>Recent purchases</h2>
+          <p>Latest supplier invoices</p>
+        </div>
+        <a routerLink="/purchase/purchase-invoices">View all</a>
+      </div>
+      <app-dynamic-table
+        [columns]="transactionColumns"
+        [rows]="data.recentPurchases"
+        [loading]="false"
+        [actions]="[]"
+        [totalCount]="data.recentPurchases.length"
+        [pageSizeOptions]="[5, 10]"
+        [exportFileName]="'recent-purchases'"
+      />
+    </article>
   </section>
 }

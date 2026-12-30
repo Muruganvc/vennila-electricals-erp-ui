@@ -50,7 +50,10 @@ export class AuthService {
   login = (request: LoginRequest): Observable<AuthSession> => {
     if (environment.demoAuthEnabled) {
       const credentials = environment.demoCredentials;
-      if (request.email.toLowerCase() === credentials.email && request.password === credentials.password) {
+      if (
+        request.email.toLowerCase() === credentials.email &&
+        request.password === credentials.password
+      ) {
         const session: AuthSession = {
           accessToken: 'development-only-session',
           expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
@@ -62,23 +65,70 @@ export class AuthService {
             roles: ['Super Admin'],
             permissions: [
               'dashboard.read',
-              'products.read', 'products.create', 'products.update', 'products.delete',
-              'categories.read', 'categories.create', 'categories.update', 'categories.delete',
-              'subcategories.read', 'subcategories.create', 'subcategories.update', 'subcategories.delete',
-              'brands.read', 'brands.create', 'brands.update', 'brands.delete',
-              'units.read', 'units.create', 'units.update', 'units.delete',
-              'suppliers.read', 'suppliers.create', 'suppliers.update', 'suppliers.delete',
-              'customers.read', 'customers.create', 'customers.update', 'customers.delete',
-              'tax.read', 'tax.create', 'tax.update', 'tax.delete',
-              'inventory.read', 'inventory.adjust', 'inventory.transfer',
-              'purchases.read', 'purchases.create', 'purchases.update', 'purchases.return',
-              'sales.read', 'sales.create', 'sales.update', 'sales.return',
-              'supplier-payments.create', 'customer-payments.create', 'reports.read',
-              'users.read', 'users.create', 'users.update', 'users.delete',
-              'roles.read', 'roles.create', 'roles.update', 'roles.delete',
-              'permissions.read', 'permissions.create', 'permissions.update', 'permissions.delete',
-              'settings.read', 'settings.create', 'settings.update', 'settings.delete',
-              'profile.read', 'profile.update',
+              'products.read',
+              'products.create',
+              'products.update',
+              'products.delete',
+              'categories.read',
+              'categories.create',
+              'categories.update',
+              'categories.delete',
+              'subcategories.read',
+              'subcategories.create',
+              'subcategories.update',
+              'subcategories.delete',
+              'brands.read',
+              'brands.create',
+              'brands.update',
+              'brands.delete',
+              'units.read',
+              'units.create',
+              'units.update',
+              'units.delete',
+              'suppliers.read',
+              'suppliers.create',
+              'suppliers.update',
+              'suppliers.delete',
+              'customers.read',
+              'customers.create',
+              'customers.update',
+              'customers.delete',
+              'tax.read',
+              'tax.create',
+              'tax.update',
+              'tax.delete',
+              'inventory.read',
+              'inventory.adjust',
+              'inventory.transfer',
+              'purchases.read',
+              'purchases.create',
+              'purchases.update',
+              'purchases.return',
+              'sales.read',
+              'sales.create',
+              'sales.update',
+              'sales.return',
+              'supplier-payments.create',
+              'customer-payments.create',
+              'reports.read',
+              'users.read',
+              'users.create',
+              'users.update',
+              'users.delete',
+              'roles.read',
+              'roles.create',
+              'roles.update',
+              'roles.delete',
+              'permissions.read',
+              'permissions.create',
+              'permissions.update',
+              'permissions.delete',
+              'settings.read',
+              'settings.create',
+              'settings.update',
+              'settings.delete',
+              'profile.read',
+              'profile.update',
             ],
           },
         };
@@ -87,22 +137,26 @@ export class AuthService {
       }
       return throwError(() => new Error('Invalid development demo credentials.'));
     }
-    return this.api.post<AuthSession, LoginRequest>('auth/login', request).pipe(tap((session) => this.acceptSession(session)));
+    return this.api
+      .post<AuthSession, LoginRequest>('auth/login', request)
+      .pipe(tap((session) => this.acceptSession(session)));
   };
 
   refresh = (): Observable<boolean> => {
     if (this.demoSessionState()) return of(this.isAuthenticated());
     if (this.refreshRequest) return this.refreshRequest;
-    this.refreshRequest = this.api.post<AuthSession, Record<string, never>>('auth/refresh', {}).pipe(
-      tap((session) => this.acceptSession(session)),
-      map(() => true),
-      catchError(() => {
-        this.clearSession();
-        return of(false);
-      }),
-      finalize(() => (this.refreshRequest = undefined)),
-      shareReplay({ bufferSize: 1, refCount: false }),
-    );
+    this.refreshRequest = this.api
+      .post<AuthSession, Record<string, never>>('auth/refresh', {})
+      .pipe(
+        tap((session) => this.acceptSession(session)),
+        map(() => true),
+        catchError(() => {
+          this.clearSession();
+          return of(false);
+        }),
+        finalize(() => (this.refreshRequest = undefined)),
+        shareReplay({ bufferSize: 1, refCount: false }),
+      );
     return this.refreshRequest;
   };
 
@@ -123,15 +177,25 @@ export class AuthService {
     this.api.post<{ message: string }, { email: string }>('auth/password-reset-request', { email });
 
   resetPasswordForUser = (userId: number): Observable<{ defaultPassword: string }> =>
-    this.api.post<{ defaultPassword: string }, Record<string, never>>(`auth/password-reset/${userId}`, {});
+    this.api.post<{ defaultPassword: string }, Record<string, never>>(
+      `auth/password-reset/${userId}`,
+      {},
+    );
 
   hasPermission = (permission: string): boolean => {
     const user = this.userState();
-    return user?.roles.some((role) => role.toLowerCase() === 'super admin') || user?.permissions.includes(permission) || false;
+    return (
+      user?.roles.some((role) => role.toLowerCase() === 'super admin') ||
+      user?.permissions.includes(permission) ||
+      false
+    );
   };
 
   hasRole = (role: string): boolean => {
-    return this.userState()?.roles.some((userRole) => userRole.toLowerCase() === role.toLowerCase()) ?? false;
+    return (
+      this.userState()?.roles.some((userRole) => userRole.toLowerCase() === role.toLowerCase()) ??
+      false
+    );
   };
 
   clearSession = (): void => {
@@ -166,8 +230,11 @@ export class AuthService {
   };
 
   private handleVisibilityChange = (): void => {
-    if (this.document.visibilityState === 'visible' && this.isAuthenticated() &&
-        Date.now() - this.lastActivityAt >= INACTIVITY_TIMEOUT_MS) {
+    if (
+      this.document.visibilityState === 'visible' &&
+      this.isAuthenticated() &&
+      Date.now() - this.lastActivityAt >= INACTIVITY_TIMEOUT_MS
+    ) {
       this.expireInactiveSession();
     }
   };
@@ -199,12 +266,17 @@ export class AuthService {
   private updateSessionDuration = (): void => {
     if (!this.isAuthenticated()) return;
     this.setSessionElapsedTime();
-    this.sessionDurationTimer = this.document.defaultView?.setTimeout(this.updateSessionDuration, 1000);
+    this.sessionDurationTimer = this.document.defaultView?.setTimeout(
+      this.updateSessionDuration,
+      1000,
+    );
   };
 
   private setSessionElapsedTime = (): void => {
     const elapsedSeconds = Math.floor((Date.now() - this.sessionStartedAt) / 1000);
-    const hours = Math.floor(elapsedSeconds / 3600).toString().padStart(2, '0');
+    const hours = Math.floor(elapsedSeconds / 3600)
+      .toString()
+      .padStart(2, '0');
     const minutes = (Math.floor(elapsedSeconds / 60) % 60).toString().padStart(2, '0');
     const seconds = (elapsedSeconds % 60).toString().padStart(2, '0');
     this.sessionElapsedTime.set(`${hours}:${minutes}:${seconds}`);

@@ -2,15 +2,28 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { PageResponse } from '../../core/models/api.models';
-import { CreateGuestOrderRequest, GuestOrder, GuestOrderReceipt, StorefrontProduct } from './guest-order.models';
+import {
+  CreateGuestOrderRequest,
+  GuestOrder,
+  GuestOrderReceipt,
+  StorefrontProduct,
+} from './guest-order.models';
 
 @Injectable({ providedIn: 'root' })
 export class GuestOrderService {
   private readonly api = inject(ApiService);
   readonly pendingCount = signal(0);
 
-  products = (page: number, pageSize: number, search: string): Observable<PageResponse<StorefrontProduct>> => {
-    return this.api.get<PageResponse<StorefrontProduct>>('storefront/products', { page, pageSize, search });
+  products = (
+    page: number,
+    pageSize: number,
+    search: string,
+  ): Observable<PageResponse<StorefrontProduct>> => {
+    return this.api.get<PageResponse<StorefrontProduct>>('storefront/products', {
+      page,
+      pageSize,
+      search,
+    });
   };
 
   submit = (request: CreateGuestOrderRequest): Observable<GuestOrderReceipt> => {
@@ -22,9 +35,9 @@ export class GuestOrderService {
   };
 
   refreshPendingCount = (): Observable<number> => {
-    return this.api.get<number>('guest-orders/pending-count', undefined, true).pipe(
-      tap((count) => this.pendingCount.set(count)),
-    );
+    return this.api
+      .get<number>('guest-orders/pending-count', undefined, true)
+      .pipe(tap((count) => this.pendingCount.set(count)));
   };
 
   review = (id: number): Observable<void> => {

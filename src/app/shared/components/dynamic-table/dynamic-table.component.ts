@@ -1,10 +1,27 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ExportService } from '../../services/export.service';
-import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from './dynamic-table.models';
+import {
+  DynamicTableAction,
+  DynamicTableColumn,
+  DynamicTableQuery,
+  RowAction,
+} from './dynamic-table.models';
 import { formatUiDate } from '../../utils/date-format';
 
 @Component({
@@ -35,17 +52,28 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   readonly pageSize = signal(10);
   readonly hiddenColumns = signal<string[]>([]);
   readonly sort = signal<{ key: string; direction: 'asc' | 'desc' } | null>(null);
-  readonly visibleColumns = computed(() => this.columns().filter((column) => !this.hiddenColumns().includes(column.key)));
+  readonly visibleColumns = computed(() =>
+    this.columns().filter((column) => !this.hiddenColumns().includes(column.key)),
+  );
   readonly displayRows = computed(() => {
     let result = [...this.rows()];
     if (!this.serverSide()) {
       const term = this.searchTerm().trim().toLocaleLowerCase();
-      if (term) result = result.filter((row) => this.columns().some((column) =>
-        this.flexibleMatches(this.value(row, column.key), term)));
+      if (term)
+        result = result.filter((row) =>
+          this.columns().some((column) => this.flexibleMatches(this.value(row, column.key), term)),
+        );
       const sort = this.sort();
       if (sort) {
         const column = this.columns().find((item) => item.key === sort.key);
-        result.sort((left, right) => this.compareValues(this.value(left, sort.key), this.value(right, sort.key), column?.type) * (sort.direction === 'asc' ? 1 : -1));
+        result.sort(
+          (left, right) =>
+            this.compareValues(
+              this.value(left, sort.key),
+              this.value(right, sort.key),
+              column?.type,
+            ) * (sort.direction === 'asc' ? 1 : -1),
+        );
       }
       const start = this.pageIndex() * this.pageSize();
       result = result.slice(start, start + this.pageSize());
@@ -76,14 +104,22 @@ export class DynamicTableComponent<T extends object> implements OnInit {
 
   @HostListener('document:click', ['$event'])
   closeColumnPicker = (event: MouseEvent): void => {
-    const picker = this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.column-picker');
-    if (picker && event.target instanceof Node && !picker.contains(event.target)) picker.open = false;
-    const exportPicker = this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.export-picker');
-    if (exportPicker && event.target instanceof Node && !exportPicker.contains(event.target)) exportPicker.open = false;
+    const picker =
+      this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.column-picker');
+    if (picker && event.target instanceof Node && !picker.contains(event.target))
+      picker.open = false;
+    const exportPicker =
+      this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.export-picker');
+    if (exportPicker && event.target instanceof Node && !exportPicker.contains(event.target))
+      exportPicker.open = false;
   };
 
   ngOnInit(): void {
-    this.hiddenColumns.set(this.columns().filter((column) => column.visible === false).map((column) => column.key));
+    this.hiddenColumns.set(
+      this.columns()
+        .filter((column) => column.visible === false)
+        .map((column) => column.key),
+    );
   }
 
   value = (row: T, key: string): string => {
@@ -92,7 +128,8 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   };
 
   private flexibleMatches = (text: string, query: string): boolean => {
-    const normalize = (value: string): string => value.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '');
+    const normalize = (value: string): string =>
+      value.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '');
     const compactText = normalize(text);
     const compactQuery = normalize(query);
     if (!compactQuery) return true;
@@ -105,14 +142,22 @@ export class DynamicTableComponent<T extends object> implements OnInit {
     if (queryChunks.length === 0) return false;
 
     return queryChunks.every((queryChunk) =>
-      textChunks.some((textChunk) => textChunk.includes(queryChunk) || queryChunk.includes(textChunk)));
+      textChunks.some(
+        (textChunk) => textChunk.includes(queryChunk) || queryChunk.includes(textChunk),
+      ),
+    );
   };
 
-  private compareValues = (left: string, right: string, type?: DynamicTableColumn<T>['type']): number => {
+  private compareValues = (
+    left: string,
+    right: string,
+    type?: DynamicTableColumn<T>['type'],
+  ): number => {
     if (type === 'number' || type === 'currency') {
       const leftNumber = Number(left);
       const rightNumber = Number(right);
-      if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) return leftNumber === rightNumber ? 0 : leftNumber < rightNumber ? -1 : 1;
+      if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber))
+        return leftNumber === rightNumber ? 0 : leftNumber < rightNumber ? -1 : 1;
     }
     return left.localeCompare(right, undefined, { sensitivity: 'base' });
   };
@@ -120,7 +165,12 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   formatted = (row: T, column: DynamicTableColumn<T>): string => {
     const raw = (row as Record<string, unknown>)[column.key];
     if (raw === null || raw === undefined || raw === '') return '—';
-    if (column.type === 'currency') return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(Number(raw));
+    if (column.type === 'currency')
+      return new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 2,
+      }).format(Number(raw));
     if (column.type === 'number') return new Intl.NumberFormat('en-IN').format(Number(raw));
     if (column.type === 'date') return formatUiDate(String(raw));
     return String(raw);
@@ -142,9 +192,11 @@ export class DynamicTableComponent<T extends object> implements OnInit {
 
   toggleSort = (column: DynamicTableColumn<T>): void => {
     if (!column.sortable) return;
-    this.sort.update((current) => current?.key === column.key
-      ? { key: column.key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
-      : { key: column.key, direction: 'asc' });
+    this.sort.update((current) =>
+      current?.key === column.key
+        ? { key: column.key, direction: current.direction === 'asc' ? 'desc' : 'asc' }
+        : { key: column.key, direction: 'asc' },
+    );
     this.pageIndex.set(0);
     this.emitQuery();
   };
@@ -162,14 +214,17 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   };
 
   toggleColumn = (key: string): void => {
-    this.hiddenColumns.update((hidden) => hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key]);
+    this.hiddenColumns.update((hidden) =>
+      hidden.includes(key) ? hidden.filter((item) => item !== key) : [...hidden, key],
+    );
   };
 
   action = (action: RowAction, row: T): void => {
     this.rowAction.emit({ action, row });
     if (action === 'view' || action === 'edit') {
       const pageContent = this.elementRef.nativeElement.closest<HTMLElement>('.page-content');
-      if (pageContent) requestAnimationFrame(() => pageContent.scrollTo({ top: 0, behavior: 'smooth' }));
+      if (pageContent)
+        requestAnimationFrame(() => pageContent.scrollTo({ top: 0, behavior: 'smooth' }));
     }
   };
 
@@ -191,20 +246,43 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   };
 
   closeExportPicker = (): void => {
-    const picker = this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.export-picker');
+    const picker =
+      this.elementRef.nativeElement.querySelector<HTMLDetailsElement>('.export-picker');
     if (picker) picker.open = false;
   };
 
-  private exportFormat = (format: 'excel' | 'csv' | 'pdf', rows: readonly T[], serverExportResult = false): void => {
+  private exportFormat = (
+    format: 'excel' | 'csv' | 'pdf',
+    rows: readonly T[],
+    serverExportResult = false,
+  ): void => {
     if (this.serverSide() && !serverExportResult) {
       this.requestServerExport(format);
       return;
     }
     const columns = this.visibleColumns();
     const exportRows = this.exportRows(rows);
-    if (format === 'excel') this.exports.toExcel(exportRows.map((row) => Object.fromEntries(columns.map((column) => [column.label, row[column.key]]))), this.exportFileName());
-    else if (format === 'csv') this.exports.toCsv(exportRows.map((row) => Object.fromEntries(columns.map((column) => [column.label, row[column.key]]))), this.exportFileName());
-    else this.exports.toPdf(columns.map((column) => column.label), exportRows.map((row) => columns.map((column) => row[column.key])), this.exportFileName(), this.exportFileName());
+    if (format === 'excel')
+      this.exports.toExcel(
+        exportRows.map((row) =>
+          Object.fromEntries(columns.map((column) => [column.label, row[column.key]])),
+        ),
+        this.exportFileName(),
+      );
+    else if (format === 'csv')
+      this.exports.toCsv(
+        exportRows.map((row) =>
+          Object.fromEntries(columns.map((column) => [column.label, row[column.key]])),
+        ),
+        this.exportFileName(),
+      );
+    else
+      this.exports.toPdf(
+        columns.map((column) => column.label),
+        exportRows.map((row) => columns.map((column) => row[column.key])),
+        this.exportFileName(),
+        this.exportFileName(),
+      );
   };
 
   private requestServerExport = (format: 'excel' | 'csv' | 'pdf'): void => {
@@ -226,12 +304,16 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   };
 
   private exportRows = (source: readonly T[]): Record<string, string>[] =>
-    source.map((row) => Object.fromEntries(this.visibleColumns().map((column) => [
-      column.key,
-      column.type === 'date' || column.type === 'currency' || column.type === 'number'
-        ? this.formatted(row, column)
-        : this.value(row, column.key),
-    ])));
+    source.map((row) =>
+      Object.fromEntries(
+        this.visibleColumns().map((column) => [
+          column.key,
+          column.type === 'date' || column.type === 'currency' || column.type === 'number'
+            ? this.formatted(row, column)
+            : this.value(row, column.key),
+        ]),
+      ),
+    );
 
   private emitQuery = (): void => {
     const sort = this.sort();

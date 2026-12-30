@@ -1,6 +1,9 @@
 export type DateTimeZone = 'local' | 'UTC';
 
-export function formatUiDate(value: string | Date | null | undefined, timeZone: DateTimeZone = 'local'): string {
+export function formatUiDate(
+  value: string | Date | null | undefined,
+  timeZone: DateTimeZone = 'local',
+): string {
   if (value === null || value === undefined || value === '') return '';
 
   if (typeof value === 'string') {
@@ -8,7 +11,11 @@ export function formatUiDate(value: string | Date | null | undefined, timeZone: 
     if (dateOnly) {
       const [, year, month, day] = dateOnly;
       const parsed = new Date(Number(year), Number(month) - 1, Number(day));
-      if (parsed.getFullYear() === Number(year) && parsed.getMonth() === Number(month) - 1 && parsed.getDate() === Number(day)) {
+      if (
+        parsed.getFullYear() === Number(year) &&
+        parsed.getMonth() === Number(month) - 1 &&
+        parsed.getDate() === Number(day)
+      ) {
         return `${day}-${month}-${year}`;
       }
     }

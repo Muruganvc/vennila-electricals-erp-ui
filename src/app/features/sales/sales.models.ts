@@ -38,6 +38,15 @@ export interface SalesInvoice {
   paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
 }
 
-export interface SalesPaymentRequest { customerId: number; salesId: number; amount: number; method: PaymentMethod; paidAt: string; }
-export interface SalesReturnRequest { salesId: number; lines: Array<{ productId: number; quantity: number; reason: string }>; }
+export interface SalesPaymentRequest {
+  customerId: number;
+  salesId: number;
+  amount: number;
+  method: PaymentMethod;
+  paidAt: string;
+}
+export interface SalesReturnRequest {
+  salesId: number;
+  lines: Array<{ productId: number; quantity: number; reason: string }>;
+}
 export type SalesInvoicePage = PageResponse<SalesInvoice>;

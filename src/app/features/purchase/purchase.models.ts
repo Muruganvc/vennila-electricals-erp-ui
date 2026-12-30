@@ -29,6 +29,15 @@ export interface PurchaseInvoice {
   paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
 }
 
-export interface PurchasePaymentRequest { supplierId: number; purchaseId: number; amount: number; method: PurchaseInvoiceRequest['paymentMethod']; paidAt: string; }
-export interface PurchaseReturnRequest { purchaseId: number; lines: Array<{ productId: number; quantity: number; reason: string }>; }
+export interface PurchasePaymentRequest {
+  supplierId: number;
+  purchaseId: number;
+  amount: number;
+  method: PurchaseInvoiceRequest['paymentMethod'];
+  paidAt: string;
+}
+export interface PurchaseReturnRequest {
+  purchaseId: number;
+  lines: Array<{ productId: number; quantity: number; reason: string }>;
+}
 export type PurchaseInvoicePage = PageResponse<PurchaseInvoice>;

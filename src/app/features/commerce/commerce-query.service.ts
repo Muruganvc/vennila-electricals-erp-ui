@@ -9,14 +9,19 @@ import { DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic
 export class CommerceQueryService {
   private readonly api = inject(ApiService);
 
-  list = <T extends object & { id: number }>(resource: string, query: DynamicTableQuery): Observable<PageResponse<T>> => {
+  list = <T extends object & { id: number }>(
+    resource: string,
+    query: DynamicTableQuery,
+  ): Observable<PageResponse<T>> => {
     return this.api.get<PageResponse<T>>(resource, {
       page: query.page,
       pageSize: query.pageSize,
       sortBy: query.sortBy,
       sortDirection: query.sortDirection,
       search: query.search,
-      ...Object.fromEntries(Object.entries(query.filters ?? {}).map(([key, value]) => [`filter[${key}]`, value])),
+      ...Object.fromEntries(
+        Object.entries(query.filters ?? {}).map(([key, value]) => [`filter[${key}]`, value]),
+      ),
     });
   };
 

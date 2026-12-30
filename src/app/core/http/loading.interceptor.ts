@@ -9,9 +9,13 @@ export const loadingInterceptor: HttpInterceptorFn = (request, next) => {
   if (request.context.get(SUPPRESS_LOADING)) {
     return next(request);
   }
-  const useGlobalLoader = !/\/(?:storefront\/(?:products|orders)|guest-orders)(?:[/?]|$)/i.test(request.url);
+  const useGlobalLoader = !/\/(?:storefront\/(?:products|orders)|guest-orders)(?:[/?]|$)/i.test(
+    request.url,
+  );
   if (useGlobalLoader) loading.start();
-  return next(request).pipe(finalize(() => {
-    if (useGlobalLoader) loading.stop();
-  }));
+  return next(request).pipe(
+    finalize(() => {
+      if (useGlobalLoader) loading.stop();
+    }),
+  );
 };

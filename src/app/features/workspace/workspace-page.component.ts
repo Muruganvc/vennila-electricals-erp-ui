@@ -20,9 +20,19 @@ export class WorkspacePageComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
-    this.route.paramMap.pipe(map((params) => params.get('feature') ?? ''), takeUntilDestroyed(this.destroyRef)).subscribe((key) => {
-      this.featureKey.set(key);
-      this.title.set(key.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' '));
-    });
+    this.route.paramMap
+      .pipe(
+        map((params) => params.get('feature') ?? ''),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((key) => {
+        this.featureKey.set(key);
+        this.title.set(
+          key
+            .split('-')
+            .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' '),
+        );
+      });
   }
 }

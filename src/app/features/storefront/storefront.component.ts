@@ -35,8 +35,13 @@ export class StorefrontComponent {
   readonly totalCount = signal(0);
   readonly searchText = signal('');
   readonly year = new Date().getFullYear();
-  readonly orderTotal = computed(() => this.cart().reduce((total, item) =>
-    total + item.quantity * item.product.sellingPrice * (1 + item.product.gstPercentage / 100), 0));
+  readonly orderTotal = computed(() =>
+    this.cart().reduce(
+      (total, item) =>
+        total + item.quantity * item.product.sellingPrice * (1 + item.product.gstPercentage / 100),
+      0,
+    ),
+  );
   readonly apiBaseUrl = environment.apiBaseUrl;
 
   customerName = '';
@@ -45,7 +50,9 @@ export class StorefrontComponent {
 
   private readonly guestOrders = inject(GuestOrderService);
 
-  constructor() { this.loadProducts(true); }
+  constructor() {
+    this.loadProducts(true);
+  }
 
   search = (event: Event): void => {
     event.preventDefault();
@@ -60,9 +67,13 @@ export class StorefrontComponent {
     if (this.products().length < this.totalCount() && !this.loading()) this.loadProducts(false);
   };
 
-  retryCatalog = (): void => { this.loadProducts(true); };
+  retryCatalog = (): void => {
+    this.loadProducts(true);
+  };
 
-  quantity = (productId: number): number => { return this.quantities[productId] ?? 1; };
+  quantity = (productId: number): number => {
+    return this.quantities[productId] ?? 1;
+  };
 
   setQuantity = (productId: number, event: Event): void => {
     const value = Number((event.target as HTMLInputElement).value);
@@ -85,7 +96,7 @@ export class StorefrontComponent {
     this.orderError.set(null);
     this.cart.update((items) => {
       if (existing < 0) return [...items, { product, quantity }];
-      return items.map((item, index) => index === existing ? { product, quantity } : item);
+      return items.map((item, index) => (index === existing ? { product, quantity } : item));
     });
   };
 
@@ -94,7 +105,10 @@ export class StorefrontComponent {
   };
 
   submitOrder = (): void => {
-    const lines = this.cart().map((item) => ({ productId: item.product.id, quantity: item.quantity }));
+    const lines = this.cart().map((item) => ({
+      productId: item.product.id,
+      quantity: item.quantity,
+    }));
     const customerPhone = this.customerPhone.trim();
     if (lines.length === 0 || !this.customerName.trim() || !customerPhone) {
       this.orderError.set('Add at least one product and enter your name and phone number.');
@@ -106,26 +120,32 @@ export class StorefrontComponent {
     }
     this.submitting.set(true);
     this.orderError.set(null);
-    this.guestOrders.submit({
-      customerName: this.customerName.trim(),
-      customerPhone,
-      lines,
-    }).subscribe({
-      next: (receipt) => {
-        this.receipt.set(receipt);
-        this.cart.set([]);
-        this.quantities = {};
-        this.submitting.set(false);
-      },
-      error: (error: unknown) => {
-        this.orderError.set(this.errorMessage(error));
-        this.submitting.set(false);
-      },
-    });
+    this.guestOrders
+      .submit({
+        customerName: this.customerName.trim(),
+        customerPhone,
+        lines,
+      })
+      .subscribe({
+        next: (receipt) => {
+          this.receipt.set(receipt);
+          this.cart.set([]);
+          this.quantities = {};
+          this.submitting.set(false);
+        },
+        error: (error: unknown) => {
+          this.orderError.set(this.errorMessage(error));
+          this.submitting.set(false);
+        },
+      });
   };
 
   formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2,
+    }).format(value);
   };
 
   imageUrl = (product: StorefrontProduct): string | null => {
@@ -143,7 +163,7 @@ export class StorefrontComponent {
     this.catalogError.set(null);
     this.guestOrders.products(requestedPage, this.pageSize, this.searchText().trim()).subscribe({
       next: (result) => {
-        this.products.update((items) => reset ? result.items : [...items, ...result.items]);
+        this.products.update((items) => (reset ? result.items : [...items, ...result.items]));
         this.page.set(result.page);
         this.totalCount.set(result.totalCount);
         this.loading.set(false);
@@ -157,13 +177,16 @@ export class StorefrontComponent {
 
   private errorMessage = (error: unknown): string => {
     if (error instanceof HttpErrorResponse) {
-      if (error.status === 429) return 'Too many order requests. Please wait a minute and try again.';
+      if (error.status === 429)
+        return 'Too many order requests. Please wait a minute and try again.';
       if (error.status === 0) return 'The store is temporarily unavailable. Please try again.';
       const payload: unknown = error.error;
       if (typeof payload === 'object' && payload !== null) {
         if ('detail' in payload && typeof payload.detail === 'string') return payload.detail;
         if ('errors' in payload && typeof payload.errors === 'object' && payload.errors !== null) {
-          const messages = Object.values(payload.errors).find((value) => Array.isArray(value) && typeof value[0] === 'string');
+          const messages = Object.values(payload.errors).find(
+            (value) => Array.isArray(value) && typeof value[0] === 'string',
+          );
           if (Array.isArray(messages)) return messages[0];
         }
       }

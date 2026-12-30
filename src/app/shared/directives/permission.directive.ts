@@ -1,4 +1,12 @@
-import { Directive, Input, OnChanges, SimpleChanges, TemplateRef, ViewContainerRef, inject } from '@angular/core';
+import {
+  Directive,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  TemplateRef,
+  ViewContainerRef,
+  inject,
+} from '@angular/core';
 import { AuthService } from '../../core/auth/auth.service';
 
 @Directive({

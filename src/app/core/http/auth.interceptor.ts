@@ -11,22 +11,38 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const apiRequest = request.url.startsWith(environment.apiBaseUrl);
   const token = auth.accessToken();
   const demoSession = auth.isDemoSession();
-  const authorized = apiRequest && token && !demoSession ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` }, withCredentials: true }) : request;
+  const authorized =
+    apiRequest && token && !demoSession
+      ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` }, withCredentials: true })
+      : request;
 
-  return next(authorized).pipe(catchError((error: unknown) => {
-    if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
-    if (demoSession) return throwError(() => error);
-    if (error.status === 401 && apiRequest && !request.url.includes('/auth/refresh') && !request.url.includes('/auth/login') && !request.url.includes('/auth/logout')) {
-      return auth.refresh().pipe(switchMap((refreshed) => {
-        if (!refreshed) {
-          auth.clearSession();
-          void router.navigateByUrl('/login');
-          return throwError(() => error);
-        }
-        const retry = request.clone({ setHeaders: { Authorization: `Bearer ${auth.accessToken()}` }, withCredentials: true });
-        return next(retry);
-      }));
-    }
-    return throwError(() => error);
-  }));
+  return next(authorized).pipe(
+    catchError((error: unknown) => {
+      if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
+      if (demoSession) return throwError(() => error);
+      if (
+        error.status === 401 &&
+        apiRequest &&
+        !request.url.includes('/auth/refresh') &&
+        !request.url.includes('/auth/login') &&
+        !request.url.includes('/auth/logout')
+      ) {
+        return auth.refresh().pipe(
+          switchMap((refreshed) => {
+            if (!refreshed) {
+              auth.clearSession();
+              void router.navigateByUrl('/login');
+              return throwError(() => error);
+            }
+            const retry = request.clone({
+              setHeaders: { Authorization: `Bearer ${auth.accessToken()}` },
+              withCredentials: true,
+            });
+            return next(retry);
+          }),
+        );
+      }
+      return throwError(() => error);
+    }),
+  );
 };

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,9 +15,17 @@ import { ConfirmationService } from '../../../shared/services/confirmation.servi
 import { NotificationService } from '../../../core/services/notification.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DynamicFormComponent } from '../../../shared/components/dynamic-form/dynamic-form.component';
-import { DynamicFormField, DynamicFormOption } from '../../../shared/components/dynamic-form/dynamic-form.models';
+import {
+  DynamicFormField,
+  DynamicFormOption,
+} from '../../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../../shared/components/dynamic-table/dynamic-table.component';
-import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery, RowAction } from '../../../shared/components/dynamic-table/dynamic-table.models';
+import {
+  DynamicTableAction,
+  DynamicTableColumn,
+  DynamicTableQuery,
+  RowAction,
+} from '../../../shared/components/dynamic-table/dynamic-table.models';
 import { selectedNumericOptionValidator } from '../../../shared/utils/form-validators';
 import { Product, ProductRequest } from './product.models';
 import { ProductService } from './product.service';
@@ -18,7 +33,13 @@ import { ProductService } from './product.service';
 @Component({
   selector: 'app-products-page',
   standalone: true,
-  imports: [DynamicFormComponent, DynamicTableComponent, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
+  imports: [
+    DynamicFormComponent,
+    DynamicTableComponent,
+    MatButtonModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './products-page.component.html',
   styleUrl: './products-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,11 +59,13 @@ export class ProductsPageComponent {
     const editing = this.selectedProduct() !== null;
     return this.baseFormFields.map((field) => {
       if (field.name === 'openingStock')
-        return { ...field, label: editing ? 'Opening stock (new products only)' : 'Opening stock', disabled: editing };
-      if (field.name === 'brandId')
-        return { ...field, options: this.brandOptions() };
-      if (field.name === 'categoryId')
-        return { ...field, options: this.categoryOptions() };
+        return {
+          ...field,
+          label: editing ? 'Opening stock (new products only)' : 'Opening stock',
+          disabled: editing,
+        };
+      if (field.name === 'brandId') return { ...field, options: this.brandOptions() };
+      if (field.name === 'categoryId') return { ...field, options: this.categoryOptions() };
       return field;
     });
   });
@@ -75,44 +98,197 @@ export class ProductsPageComponent {
 
   constructor() {
     this.baseFormFields = [
-      { name: 'productCode', label: 'Product code', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(32)] },
-      { name: 'productName', label: 'Product name', type: 'text', required: true, row: 1, columns: 2, columnSpan: 1, validators: [Validators.maxLength(120)] },
-      { name: 'brandId', label: 'Brand / company', type: 'autocomplete', searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a brand or company from the list.' }, clearOnChange: ['categoryId'], row: 2, columns: 3, columnSpan: 1 },
-      { name: 'categoryId', label: 'Category', type: 'autocomplete', required: true, searchable: true, validators: [selectedNumericOptionValidator], validationMessages: { selectionRequired: 'Select a category from the list.' }, row: 2, columns: 3, columnSpan: 1 },
-      { name: 'unitId', label: 'Unit', type: 'select', required: true, row: 2, columns: 3, columnSpan: 1, options$: this.productService.options('units') },
+      {
+        name: 'productCode',
+        label: 'Product code',
+        type: 'text',
+        required: true,
+        row: 1,
+        columns: 2,
+        columnSpan: 1,
+        validators: [Validators.maxLength(32)],
+      },
+      {
+        name: 'productName',
+        label: 'Product name',
+        type: 'text',
+        required: true,
+        row: 1,
+        columns: 2,
+        columnSpan: 1,
+        validators: [Validators.maxLength(120)],
+      },
+      {
+        name: 'brandId',
+        label: 'Brand / company',
+        type: 'autocomplete',
+        searchable: true,
+        validators: [selectedNumericOptionValidator],
+        validationMessages: { selectionRequired: 'Select a brand or company from the list.' },
+        clearOnChange: ['categoryId'],
+        row: 2,
+        columns: 3,
+        columnSpan: 1,
+      },
+      {
+        name: 'categoryId',
+        label: 'Category',
+        type: 'autocomplete',
+        required: true,
+        searchable: true,
+        validators: [selectedNumericOptionValidator],
+        validationMessages: { selectionRequired: 'Select a category from the list.' },
+        row: 2,
+        columns: 3,
+        columnSpan: 1,
+      },
+      {
+        name: 'unitId',
+        label: 'Unit',
+        type: 'select',
+        required: true,
+        row: 2,
+        columns: 3,
+        columnSpan: 1,
+        options$: this.productService.options('units'),
+      },
       { name: 'barcode', label: 'Barcode', type: 'text', row: 3, columns: 3, columnSpan: 1 },
       { name: 'hsnCode', label: 'HSN code', type: 'text', row: 3, columns: 3, columnSpan: 1 },
-      { name: 'gstPercentage', label: 'GST %', type: 'number', required: true, row: 3, columns: 3, columnSpan: 1, validators: [Validators.min(0), Validators.max(100)] },
-      { name: 'mrp', label: 'MRP', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'purchasePrice', label: 'Purchase price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'sellingPrice', label: 'Selling price', type: 'number', required: true, row: 4, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'wholesalePrice', label: 'Wholesale price', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'openingStock', label: 'Opening stock', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'minimumStock', label: 'Minimum stock', type: 'number', row: 5, columns: 3, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'maximumStock', label: 'Maximum stock', type: 'number', row: 6, columns: 2, columnSpan: 1, validators: [Validators.min(0)] },
-      { name: 'rackLocation', label: 'Rack / shelf location', type: 'text', row: 6, columns: 2, columnSpan: 1 },
-      { name: 'description', label: 'Description', type: 'textarea', row: 7, columns: 1, columnSpan: 1, rows: 3 },
-      { name: 'status', label: 'Active', type: 'checkbox', row: 8, columns: 1, columnSpan: 1, defaultValue: true },
+      {
+        name: 'gstPercentage',
+        label: 'GST %',
+        type: 'number',
+        required: true,
+        row: 3,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0), Validators.max(100)],
+      },
+      {
+        name: 'mrp',
+        label: 'MRP',
+        type: 'number',
+        required: true,
+        row: 4,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'purchasePrice',
+        label: 'Purchase price',
+        type: 'number',
+        required: true,
+        row: 4,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'sellingPrice',
+        label: 'Selling price',
+        type: 'number',
+        required: true,
+        row: 4,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'wholesalePrice',
+        label: 'Wholesale price',
+        type: 'number',
+        row: 5,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'openingStock',
+        label: 'Opening stock',
+        type: 'number',
+        row: 5,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'minimumStock',
+        label: 'Minimum stock',
+        type: 'number',
+        row: 5,
+        columns: 3,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'maximumStock',
+        label: 'Maximum stock',
+        type: 'number',
+        row: 6,
+        columns: 2,
+        columnSpan: 1,
+        validators: [Validators.min(0)],
+      },
+      {
+        name: 'rackLocation',
+        label: 'Rack / shelf location',
+        type: 'text',
+        row: 6,
+        columns: 2,
+        columnSpan: 1,
+      },
+      {
+        name: 'description',
+        label: 'Description',
+        type: 'textarea',
+        row: 7,
+        columns: 1,
+        columnSpan: 1,
+        rows: 3,
+      },
+      {
+        name: 'status',
+        label: 'Active',
+        type: 'checkbox',
+        row: 8,
+        columns: 1,
+        columnSpan: 1,
+        defaultValue: true,
+      },
       // { name: 'productImage', label: 'Product image', type: 'file', row: 9, columns: 1, columnSpan: 1, accept: 'image/*' },
     ];
     this.load(this.query);
-    this.productService.options('brands').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (options) => {
-        this.brandOptions.set(options);
-        this.addSelectedProductBrandOption();
-      },
-      error: () => this.notifications.error('Brands could not be loaded.'),
-    });
+    this.productService
+      .options('brands')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (options) => {
+          this.brandOptions.set(options);
+          this.addSelectedProductBrandOption();
+        },
+        error: () => this.notifications.error('Brands could not be loaded.'),
+      });
   }
 
   load = (query: DynamicTableQuery = this.query): void => {
     this.query = query;
     if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
-    this.productService.list(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page) => { this.products.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set('Product records could not be loaded. Try again later.'); this.loading.set(false); },
-    });
+    this.productService
+      .list(query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.products.set(page.items);
+          this.totalCount.set(page.totalCount);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set('Product records could not be loaded. Try again later.');
+          this.loading.set(false);
+        },
+      });
   };
 
   openCreate = (): void => {
@@ -128,10 +304,26 @@ export class ProductsPageComponent {
   handleAction = (event: DynamicTableAction<Product>): void => {
     if (event.action === 'delete') {
       if (!this.auth.hasPermission('products.delete')) return;
-      this.confirmation.confirm({ title: 'Delete product?', message: `Delete ${event.row.productName} (${event.row.productCode})? This action cannot be undone.`, confirmLabel: 'Delete product', destructive: true })
-        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
+      this.confirmation
+        .confirm({
+          title: 'Delete product?',
+          message: `Delete ${event.row.productName} (${event.row.productCode})? This action cannot be undone.`,
+          confirmLabel: 'Delete product',
+          destructive: true,
+        })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((confirmed) => {
           if (!confirmed) return;
-          this.productService.delete(event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: () => { this.notifications.success('Product deleted.'); this.load(); }, error: () => this.notifications.error('Product could not be deleted.') });
+          this.productService
+            .delete(event.row.id)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => {
+                this.notifications.success('Product deleted.');
+                this.load();
+              },
+              error: () => this.notifications.error('Product could not be deleted.'),
+            });
         });
       return;
     }
@@ -154,22 +346,27 @@ export class ProductsPageComponent {
 
   initialValue = (): Record<string, unknown> => {
     const product = this.selectedProduct();
-    return product ? {
-      ...product,
-      description: '',
-      maximumStock: null,
-      rackLocation: '',
-      barcode: product.barcode ?? '',
-      brandId: this.numericId(product.brandId) ?? '',
-      categoryId: this.numericId(product.categoryId) ?? '',
-      hsnCode: product.hsnCode ?? '',
-      wholesalePrice: product.wholesalePrice ?? null,
-      status: product.status.toLowerCase() === 'active',
-    } : {};
+    return product
+      ? {
+          ...product,
+          description: '',
+          maximumStock: null,
+          rackLocation: '',
+          barcode: product.barcode ?? '',
+          brandId: this.numericId(product.brandId) ?? '',
+          categoryId: this.numericId(product.categoryId) ?? '',
+          hsnCode: product.hsnCode ?? '',
+          wholesalePrice: product.wholesalePrice ?? null,
+          status: product.status.toLowerCase() === 'active',
+        }
+      : {};
   };
 
   save = (value: Record<string, unknown>): void => {
-    if (this.readonlyMode()) { this.closeForm(); return; }
+    if (this.readonlyMode()) {
+      this.closeForm();
+      return;
+    }
     const { productImage, ...requestValue } = value;
     const request = {
       ...requestValue,
@@ -179,18 +376,32 @@ export class ProductsPageComponent {
     } as unknown as ProductRequest;
     const image = productImage instanceof File ? productImage : null;
     const product = this.selectedProduct();
-    if (product ? !this.auth.hasPermission('products.update') : !this.auth.hasPermission('products.create')) {
+    if (
+      product
+        ? !this.auth.hasPermission('products.update')
+        : !this.auth.hasPermission('products.create')
+    ) {
       this.notifications.error('You do not have permission to save this product.');
       return;
     }
-    const request$ = product ? this.productService.update(product.id, request, image) : this.productService.create(request, image);
+    const request$ = product
+      ? this.productService.update(product.id, request, image)
+      : this.productService.create(request, image);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.notifications.success(product ? 'Product updated.' : 'Product created.'); this.closeForm(); this.load(); },
-      error: () => this.notifications.error('Product could not be saved. Review the form and try again.'),
+      next: () => {
+        this.notifications.success(product ? 'Product updated.' : 'Product created.');
+        this.closeForm();
+        this.load();
+      },
+      error: () =>
+        this.notifications.error('Product could not be saved. Review the form and try again.'),
     });
   };
 
-  closeForm = (): void => { this.formOpen.set(false); this.selectedProduct.set(null); };
+  closeForm = (): void => {
+    this.formOpen.set(false);
+    this.selectedProduct.set(null);
+  };
 
   private numericId = (value: unknown): number | null => {
     if (typeof value === 'number') return Number.isSafeInteger(value) ? value : null;
@@ -206,23 +417,30 @@ export class ProductsPageComponent {
     this.categoryOptions.set([]);
     if (brandId === null) return;
 
-    this.productService.categoriesForBrand(brandId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (options) => {
-        if (requestId === this.categoryOptionsRequest) {
-          const product = this.selectedProduct();
-          const categoryId = this.numericId(product?.categoryId);
-          const categoryName = product?.categoryName?.trim();
-          const hasCategory = categoryId !== null && options.some((option) => String(option.value) === String(categoryId));
-          this.categoryOptions.set(categoryId !== null && categoryName && !hasCategory
-            ? [...options, { value: categoryId, label: categoryName }]
-            : options);
-        }
-      },
-      error: () => {
-        if (requestId === this.categoryOptionsRequest)
-          this.notifications.error('Categories for the selected brand could not be loaded.');
-      },
-    });
+    this.productService
+      .categoriesForBrand(brandId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (options) => {
+          if (requestId === this.categoryOptionsRequest) {
+            const product = this.selectedProduct();
+            const categoryId = this.numericId(product?.categoryId);
+            const categoryName = product?.categoryName?.trim();
+            const hasCategory =
+              categoryId !== null &&
+              options.some((option) => String(option.value) === String(categoryId));
+            this.categoryOptions.set(
+              categoryId !== null && categoryName && !hasCategory
+                ? [...options, { value: categoryId, label: categoryName }]
+                : options,
+            );
+          }
+        },
+        error: () => {
+          if (requestId === this.categoryOptionsRequest)
+            this.notifications.error('Categories for the selected brand could not be loaded.');
+        },
+      });
   };
 
   private addSelectedProductBrandOption = (): void => {

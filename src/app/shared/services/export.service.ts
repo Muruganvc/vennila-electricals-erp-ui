@@ -23,15 +23,31 @@ export class ExportService {
     URL.revokeObjectURL(link.href);
   };
 
-  toPdf = (headers: readonly string[], rows: readonly (string | number)[][], fileName: string, title: string): void => {
+  toPdf = (
+    headers: readonly string[],
+    rows: readonly (string | number)[][],
+    fileName: string,
+    title: string,
+  ): void => {
     const document = new jsPDF({ orientation: 'landscape' });
     document.setFontSize(16);
     document.text(title, 14, 16);
-    autoTable(document, { head: [[...headers]], body: rows.map((row) => [...row]), startY: 24, styles: { fontSize: 8 } });
+    autoTable(document, {
+      head: [[...headers]],
+      body: rows.map((row) => [...row]),
+      startY: 24,
+      styles: { fontSize: 8 },
+    });
     document.save(`${this.safeName(fileName)}.pdf`);
   };
 
   private safeName = (value: string): string => {
-    return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export';
+    return (
+      value
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || 'export'
+    );
   };
 }

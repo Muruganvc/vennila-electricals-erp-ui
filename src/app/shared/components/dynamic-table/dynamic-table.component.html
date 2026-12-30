@@ -2,30 +2,60 @@
   <div class="table-toolbar">
     <label class="search-box">
       <mat-icon aria-hidden="true">search</mat-icon>
-      <input type="search" placeholder="Search records" enterkeyhint="search" [ngModel]="searchTerm()" (ngModelChange)="setSearch($event)" (keydown.enter)="applySearch($event)" aria-label="Search records" />
+      <input
+        type="search"
+        placeholder="Search records"
+        enterkeyhint="search"
+        [ngModel]="searchTerm()"
+        (ngModelChange)="setSearch($event)"
+        (keydown.enter)="applySearch($event)"
+        aria-label="Search records"
+      />
     </label>
     <div class="table-tools">
       <details class="column-picker">
         <summary><mat-icon aria-hidden="true">view_column</mat-icon><span>Columns</span></summary>
         <div class="column-menu">
           @for (column of columns(); track column.key) {
-            <label><input type="checkbox" [checked]="!hiddenColumns().includes(column.key)" (change)="toggleColumn(column.key)" /> {{ column.label }}</label>
+            <label
+              ><input
+                type="checkbox"
+                [checked]="!hiddenColumns().includes(column.key)"
+                (change)="toggleColumn(column.key)"
+              />
+              {{ column.label }}</label
+            >
           }
         </div>
       </details>
       <details class="export-picker">
-        <summary><mat-icon aria-hidden="true">download</mat-icon><span>Export</span><mat-icon class="dropdown-icon" aria-hidden="true">expand_more</mat-icon></summary>
+        <summary>
+          <mat-icon aria-hidden="true">download</mat-icon><span>Export</span
+          ><mat-icon class="dropdown-icon" aria-hidden="true">expand_more</mat-icon>
+        </summary>
         <div class="export-menu">
-          <button type="button" (click)="exportExcel(); closeExportPicker()"><mat-icon aria-hidden="true">table_view</mat-icon>Excel (.xlsx)</button>
-          <button type="button" (click)="exportPdf(); closeExportPicker()"><mat-icon aria-hidden="true">picture_as_pdf</mat-icon>PDF (.pdf)</button>
-          <button type="button" (click)="exportCsv(); closeExportPicker()"><mat-icon aria-hidden="true">description</mat-icon>CSV (.csv)</button>
+          <button type="button" (click)="exportExcel(); closeExportPicker()">
+            <mat-icon aria-hidden="true">table_view</mat-icon>Excel (.xlsx)
+          </button>
+          <button type="button" (click)="exportPdf(); closeExportPicker()">
+            <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>PDF (.pdf)
+          </button>
+          <button type="button" (click)="exportCsv(); closeExportPicker()">
+            <mat-icon aria-hidden="true">description</mat-icon>CSV (.csv)
+          </button>
         </div>
       </details>
     </div>
   </div>
 
   @if (error()) {
-    <div class="table-state error-state" role="alert"><mat-icon>error_outline</mat-icon><div><strong>Unable to load records</strong><p>{{ error() }}</p></div></div>
+    <div class="table-state error-state" role="alert">
+      <mat-icon>error_outline</mat-icon>
+      <div>
+        <strong>Unable to load records</strong>
+        <p>{{ error() }}</p>
+      </div>
+    </div>
   } @else {
     <div class="table-scroll">
       <table>
@@ -34,47 +64,160 @@
             @for (column of visibleColumns(); track column.key) {
               <th [class.sortable]="column.sortable" (click)="toggleSort(column)">
                 {{ column.label }}
-                @if (sort()?.key === column.key) { <span class="sort-indicator">{{ sort()?.direction === 'asc' ? '↑' : '↓' }}</span> }
+                @if (sort()?.key === column.key) {
+                  <span class="sort-indicator">{{ sort()?.direction === 'asc' ? '↑' : '↓' }}</span>
+                }
               </th>
             }
-            @if (actions().length) { <th class="actions-heading">Actions</th> }
+            @if (actions().length) {
+              <th class="actions-heading">Actions</th>
+            }
           </tr>
         </thead>
         <tbody>
           @if (loading()) {
-            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"><span class="spinner" aria-hidden="true"></span>Loading records…</td></tr>
+            <tr>
+              <td
+                class="state-cell"
+                [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"
+              >
+                <span class="spinner" aria-hidden="true"></span>Loading records…
+              </td>
+            </tr>
           } @else if (displayRows().length === 0) {
-            <tr><td class="state-cell" [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"><div class="empty-state"><span class="empty-icon">▤</span><strong>No records found</strong><span>Try changing your search or filters.</span></div></td></tr>
+            <tr>
+              <td
+                class="state-cell"
+                [attr.colspan]="visibleColumns().length + (actions().length ? 1 : 0)"
+              >
+                <div class="empty-state">
+                  <span class="empty-icon">▤</span><strong>No records found</strong
+                  ><span>Try changing your search or filters.</span>
+                </div>
+              </td>
+            </tr>
           } @else {
             @for (row of displayRows(); track $index) {
               <tr>
                 @for (column of visibleColumns(); track column.key) {
                   <td [attr.data-label]="column.label">
                     @if (column.template) {
-                      <ng-container [ngTemplateOutlet]="column.template" [ngTemplateOutletContext]="{ $implicit: row, value: value(row, column.key) }"></ng-container>
+                      <ng-container
+                        [ngTemplateOutlet]="column.template"
+                        [ngTemplateOutletContext]="{
+                          $implicit: row,
+                          value: value(row, column.key),
+                        }"
+                      ></ng-container>
                     } @else if (column.type === 'status') {
                       @let status = value(row, column.key).toLowerCase();
-                      <span class="status-icon"
-                        [class.status-active]="['active', 'enabled', 'yes', 'true', 'paid'].includes(status)"
+                      <span
+                        class="status-icon"
+                        [class.status-active]="
+                          ['active', 'enabled', 'yes', 'true', 'paid'].includes(status)
+                        "
                         [class.status-warning]="['pending', 'low stock'].includes(status)"
-                        [class.status-inactive]="['inactive', 'disabled', 'no', 'false', 'overdue'].includes(status)"
+                        [class.status-inactive]="
+                          ['inactive', 'disabled', 'no', 'false', 'overdue'].includes(status)
+                        "
                         [attr.aria-label]="formatted(row, column)"
-                        [attr.title]="formatted(row, column)">
-                        <mat-icon aria-hidden="true">{{ ['active', 'enabled', 'yes', 'true', 'paid'].includes(status) ? 'check_circle' : ['pending', 'low stock'].includes(status) ? 'warning' : 'cancel' }}</mat-icon>
+                        [attr.title]="formatted(row, column)"
+                      >
+                        <mat-icon aria-hidden="true">{{
+                          ['active', 'enabled', 'yes', 'true', 'paid'].includes(status)
+                            ? 'check_circle'
+                            : ['pending', 'low stock'].includes(status)
+                              ? 'warning'
+                              : 'cancel'
+                        }}</mat-icon>
                       </span>
-                    } @else { {{ formatted(row, column) }} }
+                    } @else {
+                      {{ formatted(row, column) }}
+                    }
                   </td>
                 }
-                @if (actions().length) { <td class="actions-cell" data-label="Actions">
-                  <div class="action-buttons">
-                    @if (actions().includes('view')) { <button mat-icon-button type="button" aria-label="View record" (click)="action('view', row)"><mat-icon>visibility</mat-icon></button> }
-                    @if (actions().includes('whatsapp')) { <button mat-icon-button type="button" class="whatsapp-action" aria-label="Send invoice via WhatsApp" title="Send invoice via WhatsApp" (click)="action('whatsapp', row)"><mat-icon>chat</mat-icon></button> }
-                    @if (actions().includes('history')) { <button mat-icon-button type="button" aria-label="View payment history" title="View payment history" (click)="action('history', row)"><mat-icon>history</mat-icon></button> }
-                    @if (actions().includes('reset-password')) { <button mat-icon-button type="button" [class.password-reset-pending-action]="passwordResetPending(row)" [attr.aria-label]="passwordResetPending(row) ? 'Password reset request pending' : 'Reset password'" [title]="passwordResetPending(row) ? 'Review password reset request' : 'Reset password'" (click)="action('reset-password', row)"><mat-icon>{{ passwordResetPending(row) ? 'lock_clock' : 'lock_reset' }}</mat-icon></button> }
-                    @if (actions().includes('edit')) { <button mat-icon-button type="button" aria-label="Edit record" (click)="action('edit', row)"><mat-icon>edit</mat-icon></button> }
-                    @if (actions().includes('delete')) { <button mat-icon-button type="button" aria-label="Delete record" class="delete-action" (click)="action('delete', row)"><mat-icon>delete_outline</mat-icon></button> }
-                  </div>
-                </td> }
+                @if (actions().length) {
+                  <td class="actions-cell" data-label="Actions">
+                    <div class="action-buttons">
+                      @if (actions().includes('view')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          aria-label="View record"
+                          (click)="action('view', row)"
+                        >
+                          <mat-icon>visibility</mat-icon>
+                        </button>
+                      }
+                      @if (actions().includes('whatsapp')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          class="whatsapp-action"
+                          aria-label="Send invoice via WhatsApp"
+                          title="Send invoice via WhatsApp"
+                          (click)="action('whatsapp', row)"
+                        >
+                          <mat-icon>chat</mat-icon>
+                        </button>
+                      }
+                      @if (actions().includes('history')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          aria-label="View payment history"
+                          title="View payment history"
+                          (click)="action('history', row)"
+                        >
+                          <mat-icon>history</mat-icon>
+                        </button>
+                      }
+                      @if (actions().includes('reset-password')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          [class.password-reset-pending-action]="passwordResetPending(row)"
+                          [attr.aria-label]="
+                            passwordResetPending(row)
+                              ? 'Password reset request pending'
+                              : 'Reset password'
+                          "
+                          [title]="
+                            passwordResetPending(row)
+                              ? 'Review password reset request'
+                              : 'Reset password'
+                          "
+                          (click)="action('reset-password', row)"
+                        >
+                          <mat-icon>{{
+                            passwordResetPending(row) ? 'lock_clock' : 'lock_reset'
+                          }}</mat-icon>
+                        </button>
+                      }
+                      @if (actions().includes('edit')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          aria-label="Edit record"
+                          (click)="action('edit', row)"
+                        >
+                          <mat-icon>edit</mat-icon>
+                        </button>
+                      }
+                      @if (actions().includes('delete')) {
+                        <button
+                          mat-icon-button
+                          type="button"
+                          aria-label="Delete record"
+                          class="delete-action"
+                          (click)="action('delete', row)"
+                        >
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
               </tr>
             }
           }
@@ -85,10 +228,33 @@
   <footer class="table-footer">
     <span>{{ total() }} records</span>
     <div class="pagination">
-      <label>Rows per page <select [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)">@for (size of pageSizeOptions(); track size) { <option [ngValue]="size">{{ size }}</option> }</select></label>
+      <label
+        >Rows per page
+        <select [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)">
+          @for (size of pageSizeOptions(); track size) {
+            <option [ngValue]="size">{{ size }}</option>
+          }
+        </select></label
+      >
       <span>{{ pageIndex() + 1 }} / {{ pageCount() }}</span>
-      <button mat-icon-button type="button" aria-label="Previous page" [disabled]="pageIndex() === 0" (click)="changePage(-1)"><mat-icon>chevron_left</mat-icon></button>
-      <button mat-icon-button type="button" aria-label="Next page" [disabled]="pageIndex() >= pageCount() - 1" (click)="changePage(1)"><mat-icon>chevron_right</mat-icon></button>
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Previous page"
+        [disabled]="pageIndex() === 0"
+        (click)="changePage(-1)"
+      >
+        <mat-icon>chevron_left</mat-icon>
+      </button>
+      <button
+        mat-icon-button
+        type="button"
+        aria-label="Next page"
+        [disabled]="pageIndex() >= pageCount() - 1"
+        (click)="changePage(1)"
+      >
+        <mat-icon>chevron_right</mat-icon>
+      </button>
     </div>
   </footer>
 </section>

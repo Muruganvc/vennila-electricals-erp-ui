@@ -15,7 +15,8 @@ export class App {
   private readonly loadingEffect = effect(() => {
     if (this.loading.isLoading()) return;
     queueMicrotask(() => {
-      document.querySelectorAll<HTMLButtonElement>('button.api-button-loading')
+      document
+        .querySelectorAll<HTMLButtonElement>('button.api-button-loading')
         .forEach((button) => this.clearButtonLoading(button));
     });
   });

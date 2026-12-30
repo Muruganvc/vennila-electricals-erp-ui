@@ -1,7 +1,18 @@
 import { ValidatorFn } from '@angular/forms';
 import { Observable } from 'rxjs';
 
-export type DynamicFieldType = 'text' | 'password' | 'number' | 'tel' | 'date' | 'textarea' | 'select' | 'autocomplete' | 'checkbox' | 'radio' | 'file';
+export type DynamicFieldType =
+  | 'text'
+  | 'password'
+  | 'number'
+  | 'tel'
+  | 'date'
+  | 'textarea'
+  | 'select'
+  | 'autocomplete'
+  | 'checkbox'
+  | 'radio'
+  | 'file';
 
 export interface DynamicFormOption {
   label: string;

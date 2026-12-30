@@ -1,16 +1,73 @@
 @if (definition(); as config) {
   <header class="page-header">
-    <div><a class="back-link" routerLink="/dashboard"><mat-icon>arrow_back</mat-icon> Workspace</a><p class="eyebrow">MASTERS</p><h1>{{ config.title }}</h1><p class="page-subtitle">Manage {{ config.singular.toLowerCase() }} records for purchasing, inventory, and sales.</p></div>
-    @if (canCreate()) { <button mat-flat-button color="primary" type="button" (click)="startCreate()"><mat-icon>add</mat-icon> Add {{ config.singular.toLowerCase() }}</button> }
+    <div>
+      <a class="back-link" routerLink="/dashboard"><mat-icon>arrow_back</mat-icon> Workspace</a>
+      <p class="eyebrow">MASTERS</p>
+      <h1>{{ config.title }}</h1>
+      <p class="page-subtitle">
+        Manage {{ config.singular.toLowerCase() }} records for purchasing, inventory, and sales.
+      </p>
+    </div>
+    @if (canCreate()) {
+      <button mat-flat-button color="primary" type="button" (click)="startCreate()">
+        <mat-icon>add</mat-icon> Add {{ config.singular.toLowerCase() }}
+      </button>
+    }
   </header>
   @if (formOpen()) {
-    <section class="form-panel"><div class="panel-heading"><div><h2>{{ readOnly() ? config.singular + ' details' : mode() === 'edit' ? 'Edit ' + config.singular.toLowerCase() : 'Add ' + config.singular.toLowerCase() }}</h2><p>Review details before saving.</p></div><button mat-icon-button type="button" aria-label="Close form" (click)="closeForm()"><mat-icon>close</mat-icon></button></div>
-      <app-dynamic-form [fields]="fields()" [initialValue]="initialValue()" [mode]="mode()" [readonlyMode]="readOnly()" (submitted)="submit($event)" (cancelled)="closeForm()" />
+    <section class="form-panel">
+      <div class="panel-heading">
+        <div>
+          <h2>
+            {{
+              readOnly()
+                ? config.singular + ' details'
+                : mode() === 'edit'
+                  ? 'Edit ' + config.singular.toLowerCase()
+                  : 'Add ' + config.singular.toLowerCase()
+            }}
+          </h2>
+          <p>Review details before saving.</p>
+        </div>
+        <button mat-icon-button type="button" aria-label="Close form" (click)="closeForm()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <app-dynamic-form
+        [fields]="fields()"
+        [initialValue]="initialValue()"
+        [mode]="mode()"
+        [readonlyMode]="readOnly()"
+        (submitted)="submit($event)"
+        (cancelled)="closeForm()"
+      />
     </section>
   }
-  <section class="data-panel"><div class="panel-heading"><div><h2>{{ config.title }} catalogue</h2><p>{{ totalCount() }} records</p></div></div>
-    <app-dynamic-table [columns]="config.columns" [rows]="records()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="actions()" [exportFileName]="'inventra-' + config.endpoint" (queryChange)="load($event)" (rowAction)="handleAction($event)" />
+  <section class="data-panel">
+    <div class="panel-heading">
+      <div>
+        <h2>{{ config.title }} catalogue</h2>
+        <p>{{ totalCount() }} records</p>
+      </div>
+    </div>
+    <app-dynamic-table
+      [columns]="config.columns"
+      [rows]="records()"
+      [loading]="loading()"
+      [error]="error()"
+      [totalCount]="totalCount()"
+      [serverSide]="true"
+      [actions]="actions()"
+      [exportFileName]="'inventra-' + config.endpoint"
+      (queryChange)="load($event)"
+      (rowAction)="handleAction($event)"
+    />
   </section>
 } @else {
-  <section class="not-found"><mat-icon>error_outline</mat-icon><h1>Master list unavailable</h1><p>This master configuration is not registered.</p><a routerLink="/dashboard">Return to dashboard</a></section>
+  <section class="not-found">
+    <mat-icon>error_outline</mat-icon>
+    <h1>Master list unavailable</h1>
+    <p>This master configuration is not registered.</p>
+    <a routerLink="/dashboard">Return to dashboard</a>
+  </section>
 }

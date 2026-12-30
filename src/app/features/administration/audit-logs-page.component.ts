@@ -1,10 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AuditLogRecord, AuditLogsService } from './audit-logs.service';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
-import { DynamicTableAction, DynamicTableColumn, DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic-table.models';
+import {
+  DynamicTableAction,
+  DynamicTableColumn,
+  DynamicTableQuery,
+} from '../../shared/components/dynamic-table/dynamic-table.models';
 import { formatUiDate, formatUiDateTime } from '../../shared/utils/date-format';
 
 interface AuditChangeRow {
@@ -36,9 +47,10 @@ export class AuditLogsPageComponent {
     if (!changes || typeof changes !== 'object' || Array.isArray(changes)) return [];
 
     return Object.entries(changes).map(([property, rawValue]) => {
-      const values = typeof rawValue === 'object' && rawValue !== null && !Array.isArray(rawValue)
-        ? rawValue as Record<string, unknown>
-        : {};
+      const values =
+        typeof rawValue === 'object' && rawValue !== null && !Array.isArray(rawValue)
+          ? (rawValue as Record<string, unknown>)
+          : {};
       return {
         property,
         oldValue: values['old'],
@@ -70,20 +82,27 @@ export class AuditLogsPageComponent {
     this.query = query;
     if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
-    this.service.list(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page) => {
-        this.rows.set(page.items.map((item) => ({
-          ...item,
-          occurredAtDisplay: this.formatDateTime(item.occurredAt),
-        })));
-        this.totalCount.set(page.totalCount);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('Audit logs could not be loaded. Verify that you are signed in as Super Admin.');
-        this.loading.set(false);
-      },
-    });
+    this.service
+      .list(query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.rows.set(
+            page.items.map((item) => ({
+              ...item,
+              occurredAtDisplay: this.formatDateTime(item.occurredAt),
+            })),
+          );
+          this.totalCount.set(page.totalCount);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(
+            'Audit logs could not be loaded. Verify that you are signed in as Super Admin.',
+          );
+          this.loading.set(false);
+        },
+      });
   };
 
   handleRowAction = (event: DynamicTableAction<AuditLogTableRow>): void => {
@@ -97,7 +116,8 @@ export class AuditLogsPageComponent {
   formatValue = (value: unknown, exists: boolean): string => {
     if (!exists) return '—';
     if (value === null) return 'null';
-    if (typeof value === 'string') return formatUiDate(value, 'UTC') + (/[T ]\d{2}:\d{2}/.test(value) ? ' UTC' : '');
+    if (typeof value === 'string')
+      return formatUiDate(value, 'UTC') + (/[T ]\d{2}:\d{2}/.test(value) ? ' UTC' : '');
     return JSON.stringify(value) ?? String(value);
   };
 }

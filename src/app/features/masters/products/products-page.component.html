@@ -1,16 +1,73 @@
 <header class="page-header">
-  <div><p class="eyebrow">MASTERS</p><h1>Products</h1><p class="page-subtitle">Manage electrical and plumbing products, pricing, and stock thresholds.</p></div>
-  @if (canCreate()) { <button mat-flat-button color="primary" type="button" (click)="openCreate()"><mat-icon>add</mat-icon> Add product</button> }
+  <div>
+    <p class="eyebrow">MASTERS</p>
+    <h1>Products</h1>
+    <p class="page-subtitle">
+      Manage electrical and plumbing products, pricing, and stock thresholds.
+    </p>
+  </div>
+  @if (canCreate()) {
+    <button mat-flat-button color="primary" type="button" (click)="openCreate()">
+      <mat-icon>add</mat-icon> Add product
+    </button>
+  }
 </header>
 
 @if (formOpen()) {
   <section class="form-panel">
-    <div class="panel-heading"><div><h2>{{ readonlyMode() ? 'Product details' : formMode() === 'edit' ? 'Edit product' : 'Add product' }}</h2><p>{{ selectedProduct() ? 'Opening stock is set at creation. Use Inventory to change on-hand stock.' : 'Keep product master information accurate for purchasing and billing.' }}</p></div><button mat-icon-button type="button" aria-label="Close product form" (click)="closeForm()"><mat-icon>close</mat-icon></button></div>
-    <app-dynamic-form [fields]="formFields()" [initialValue]="initialValue()" [mode]="formMode()" [readonlyMode]="readonlyMode()" [submitLabel]="formMode() === 'edit' ? 'Save changes' : 'Create product'" (submitted)="save($event)" (valueChanged)="handleFormValueChange($event)" (cancelled)="closeForm()" />
+    <div class="panel-heading">
+      <div>
+        <h2>
+          {{
+            readonlyMode()
+              ? 'Product details'
+              : formMode() === 'edit'
+                ? 'Edit product'
+                : 'Add product'
+          }}
+        </h2>
+        <p>
+          {{
+            selectedProduct()
+              ? 'Opening stock is set at creation. Use Inventory to change on-hand stock.'
+              : 'Keep product master information accurate for purchasing and billing.'
+          }}
+        </p>
+      </div>
+      <button mat-icon-button type="button" aria-label="Close product form" (click)="closeForm()">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    <app-dynamic-form
+      [fields]="formFields()"
+      [initialValue]="initialValue()"
+      [mode]="formMode()"
+      [readonlyMode]="readonlyMode()"
+      [submitLabel]="formMode() === 'edit' ? 'Save changes' : 'Create product'"
+      (submitted)="save($event)"
+      (valueChanged)="handleFormValueChange($event)"
+      (cancelled)="closeForm()"
+    />
   </section>
 }
 
 <section class="products-table">
-  <div class="table-heading"><div><h2>Product catalogue</h2><p>{{ totalCount() }} products in your catalogue</p></div></div>
-  <app-dynamic-table [columns]="columns" [rows]="products()" [loading]="loading()" [error]="error()" [totalCount]="totalCount()" [serverSide]="true" [actions]="rowActions()" [exportFileName]="'inventra-products'" (queryChange)="load($event)" (rowAction)="handleAction($event)" />
+  <div class="table-heading">
+    <div>
+      <h2>Product catalogue</h2>
+      <p>{{ totalCount() }} products in your catalogue</p>
+    </div>
+  </div>
+  <app-dynamic-table
+    [columns]="columns"
+    [rows]="products()"
+    [loading]="loading()"
+    [error]="error()"
+    [totalCount]="totalCount()"
+    [serverSide]="true"
+    [actions]="rowActions()"
+    [exportFileName]="'inventra-products'"
+    (queryChange)="load($event)"
+    (rowAction)="handleAction($event)"
+  />
 </section>

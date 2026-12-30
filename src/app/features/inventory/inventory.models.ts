@@ -16,7 +16,15 @@ export interface StockMovement {
   id: number;
   productId: number;
   productName: string;
-  movementType: 'Opening' | 'Purchase' | 'Sale' | 'Adjustment' | 'Transfer In' | 'Transfer Out' | 'Sales Return' | 'Purchase Return';
+  movementType:
+    | 'Opening'
+    | 'Purchase'
+    | 'Sale'
+    | 'Adjustment'
+    | 'Transfer In'
+    | 'Transfer Out'
+    | 'Sales Return'
+    | 'Purchase Return';
   quantityIn: number;
   quantityOut: number;
   balanceAfter: number;
@@ -25,7 +33,17 @@ export interface StockMovement {
   note?: string;
 }
 
-export interface StockAdjustmentRequest { productId: number; quantityDelta: number; reason: string; }
-export interface StockTransferRequest { productId: number; fromLocationId: number; toLocationId: number; quantity: number; note?: string; }
+export interface StockAdjustmentRequest {
+  productId: number;
+  quantityDelta: number;
+  reason: string;
+}
+export interface StockTransferRequest {
+  productId: number;
+  fromLocationId: number;
+  toLocationId: number;
+  quantity: number;
+  note?: string;
+}
 export type StockPage = PageResponse<StockRecord>;
 export type StockMovementPage = PageResponse<StockMovement>;

@@ -1,5 +1,12 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -28,17 +35,30 @@ interface DatabaseInfo {
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatButtonModule, MatExpansionModule, MatIconModule, MatMenuModule, MatSidenavModule, MatToolbarModule, LoadingIndicatorComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    MatButtonModule,
+    MatExpansionModule,
+    MatIconModule,
+    MatMenuModule,
+    MatSidenavModule,
+    MatToolbarModule,
+    LoadingIndicatorComponent,
+  ],
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MainLayoutComponent {
   readonly navigation = NAVIGATION;
-  readonly visibleMenuCount = computed(() => NAVIGATION.reduce((count, item) => {
-    if (item.children) return count + item.children.filter((child) => this.canSee(child)).length;
-    return count + (this.canSee(item) ? 1 : 0);
-  }, 0));
+  readonly visibleMenuCount = computed(() =>
+    NAVIGATION.reduce((count, item) => {
+      if (item.children) return count + item.children.filter((child) => this.canSee(child)).length;
+      return count + (this.canSee(item) ? 1 : 0);
+    }, 0),
+  );
   readonly isMobile = signal(false);
   readonly mobileOpen = signal(false);
   readonly sidebarCollapsed = signal(false);
@@ -69,30 +89,47 @@ export class MainLayoutComponent {
   readonly pendingGuestOrderCount = this.guestOrders.pendingCount;
 
   constructor() {
-    this.api.get<DatabaseInfo>('database-info').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (info) => this.databaseInfo.set(info),
-      error: () => this.databaseInfoUnavailable.set(true),
-    });
-    this.breakpoints.observe('(max-width: 900px)').pipe(takeUntilDestroyed(this.destroyRef)).subscribe(({ matches }) => {
-      this.isMobile.set(matches);
-      if (matches) this.sidebarCollapsed.set(false);
-      if (!matches) this.mobileOpen.set(false);
-    });
-    this.router.events.pipe(filter((event) => event instanceof NavigationEnd), takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
-      if (event instanceof NavigationEnd) {
-        this.mobileOpen.set(false);
-        this.setBreadcrumbs(event.urlAfterRedirects);
-      }
-    });
+    this.api
+      .get<DatabaseInfo>('database-info')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => this.databaseInfo.set(info),
+        error: () => this.databaseInfoUnavailable.set(true),
+      });
+    this.breakpoints
+      .observe('(max-width: 900px)')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ matches }) => {
+        this.isMobile.set(matches);
+        if (matches) this.sidebarCollapsed.set(false);
+        if (!matches) this.mobileOpen.set(false);
+      });
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((event) => {
+        if (event instanceof NavigationEnd) {
+          this.mobileOpen.set(false);
+          this.setBreadcrumbs(event.urlAfterRedirects);
+        }
+      });
     this.setBreadcrumbs(this.router.url);
     if (this.auth.hasPermission('sales.read')) {
       this.refreshGuestOrderCount(true);
-      timer(60_000, 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.refreshGuestOrderCount());
+      timer(60_000, 60_000)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.refreshGuestOrderCount());
     }
   }
 
   isExpanded = (item: NavigationItem): boolean => {
-    return item.children?.some((child) => child.route === this.router.url || this.router.url.startsWith(`${child.route}/`)) ?? false;
+    return (
+      item.children?.some(
+        (child) => child.route === this.router.url || this.router.url.startsWith(`${child.route}/`),
+      ) ?? false
+    );
   };
 
   canSee = (item: NavigationItem): boolean => {
@@ -109,7 +146,9 @@ export class MainLayoutComponent {
     else this.sidebarCollapsed.update((collapsed) => !collapsed);
   };
 
-  expandSidebar = (): void => { this.sidebarCollapsed.set(false); };
+  expandSidebar = (): void => {
+    this.sidebarCollapsed.set(false);
+  };
 
   showNotifications = (): void => {
     if (this.pendingGuestOrderCount() > 0 && this.auth.hasPermission('sales.read')) {
@@ -135,24 +174,35 @@ export class MainLayoutComponent {
   private refreshGuestOrderCount = (initial = false): void => {
     if (this.pendingGuestOrderCountLoading) return;
     this.pendingGuestOrderCountLoading = true;
-    this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (count) => {
-        this.pendingGuestOrderCountLoading = false;
-        this.pendingGuestOrderCountRefreshFailed = false;
-        if (initial && count > 0) this.notifications.info(`${count} guest order${count === 1 ? '' : 's'} awaiting review.`);
-      },
-      error: () => {
-        this.pendingGuestOrderCountLoading = false;
-        if (!initial || this.pendingGuestOrderCountRefreshFailed) return;
-        this.pendingGuestOrderCountRefreshFailed = true;
-        this.notifications.error('Pending guest orders could not be loaded.');
-      },
-    });
+    this.guestOrders
+      .refreshPendingCount()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (count) => {
+          this.pendingGuestOrderCountLoading = false;
+          this.pendingGuestOrderCountRefreshFailed = false;
+          if (initial && count > 0)
+            this.notifications.info(
+              `${count} guest order${count === 1 ? '' : 's'} awaiting review.`,
+            );
+        },
+        error: () => {
+          this.pendingGuestOrderCountLoading = false;
+          if (!initial || this.pendingGuestOrderCountRefreshFailed) return;
+          this.pendingGuestOrderCountRefreshFailed = true;
+          this.notifications.error('Pending guest orders could not be loaded.');
+        },
+      });
   };
 
   private setBreadcrumbs = (url: string): void => {
     const segments = url.split('?')[0].split('/').filter(Boolean);
-    const labels = segments.map((segment) => segment.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' '));
+    const labels = segments.map((segment) =>
+      segment
+        .split('-')
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' '),
+    );
     this.breadcrumbs.set(labels.length ? labels : ['Dashboard']);
   };
 }

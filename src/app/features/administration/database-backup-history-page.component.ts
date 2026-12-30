@@ -4,7 +4,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { AdministrationService, DatabaseBackupHistoryRecord } from './administration.service';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
-import { DynamicTableColumn, DynamicTableQuery } from '../../shared/components/dynamic-table/dynamic-table.models';
+import {
+  DynamicTableColumn,
+  DynamicTableQuery,
+} from '../../shared/components/dynamic-table/dynamic-table.models';
 import { formatUiDateTime } from '../../shared/utils/date-format';
 
 type BackupHistoryRow = DatabaseBackupHistoryRecord & { occurredAtDisplay: string };
@@ -42,35 +45,40 @@ export class DatabaseBackupHistoryPageComponent {
     this.query = query;
     if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
-    this.service.databaseBackupHistory(query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page) => {
-        this.rows.set(page.items.map((item) => ({
-          ...item,
-          occurredAtDisplay: formatUiDateTime(item.occurredAt),
-        })));
-        this.totalCount.set(page.totalCount);
-        const latest = page.items[0];
-        if (!latest) {
-          this.backupAlert.set({
-            outdated: true,
-            message: 'No database backup has been taken yet.',
-          });
-        } else {
-          const ageMs = Date.now() - new Date(latest.occurredAt).getTime();
-          const outdated = ageMs >= 24 * 60 * 60 * 1000;
-          this.backupAlert.set({
-            outdated,
-            message: outdated
-              ? `Last database backup is older than 24 hours (${formatUiDateTime(latest.occurredAt)}).`
-              : `Latest database backup: ${formatUiDateTime(latest.occurredAt)}.`,
-          });
-        }
-        this.loading.set(false);
-      },
-      error: () => {
-        this.error.set('Database backup history could not be loaded.');
-        this.loading.set(false);
-      },
-    });
+    this.service
+      .databaseBackupHistory(query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.rows.set(
+            page.items.map((item) => ({
+              ...item,
+              occurredAtDisplay: formatUiDateTime(item.occurredAt),
+            })),
+          );
+          this.totalCount.set(page.totalCount);
+          const latest = page.items[0];
+          if (!latest) {
+            this.backupAlert.set({
+              outdated: true,
+              message: 'No database backup has been taken yet.',
+            });
+          } else {
+            const ageMs = Date.now() - new Date(latest.occurredAt).getTime();
+            const outdated = ageMs >= 24 * 60 * 60 * 1000;
+            this.backupAlert.set({
+              outdated,
+              message: outdated
+                ? `Last database backup is older than 24 hours (${formatUiDateTime(latest.occurredAt)}).`
+                : `Latest database backup: ${formatUiDateTime(latest.occurredAt)}.`,
+            });
+          }
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set('Database backup history could not be loaded.');
+          this.loading.set(false);
+        },
+      });
   };
 }

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -37,10 +44,12 @@ export class GuestOrdersPageComponent {
 
   constructor() {
     this.load();
-    timer(60_000, 60_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      if (this.loading() || this.reviewingId() !== null) return;
-      this.load(this.page(), true);
-    });
+    timer(60_000, 60_000)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.loading() || this.reviewingId() !== null) return;
+        this.load(this.page(), true);
+      });
   }
 
   load = (page = this.page(), automatic = false): void => {
@@ -49,19 +58,22 @@ export class GuestOrdersPageComponent {
       this.loading.set(true);
       this.error.set(null);
     }
-    this.guestOrders.list(page, this.pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.orders.set(result.items);
-        this.totalCount.set(result.totalCount);
-        this.error.set(null);
-        this.loading.set(false);
-      },
-      error: () => {
-        if (automatic) return;
-        this.error.set('Guest order requests could not be loaded. Try again later.');
-        this.loading.set(false);
-      },
-    });
+    this.guestOrders
+      .list(page, this.pageSize)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.orders.set(result.items);
+          this.totalCount.set(result.totalCount);
+          this.error.set(null);
+          this.loading.set(false);
+        },
+        error: () => {
+          if (automatic) return;
+          this.error.set('Guest order requests could not be loaded. Try again later.');
+          this.loading.set(false);
+        },
+      });
   };
 
   review = (order: GuestOrder): void => {
@@ -69,7 +81,9 @@ export class GuestOrdersPageComponent {
     this.reviewingId.set(order.id);
     this.guestOrders.review(order.id).subscribe({
       next: () => {
-        this.orders.update((items) => items.map((item) => item.id === order.id ? { ...item, status: 'Reviewed' } : item));
+        this.orders.update((items) =>
+          items.map((item) => (item.id === order.id ? { ...item, status: 'Reviewed' } : item)),
+        );
         this.reviewingId.set(null);
         this.notifications.success(`${order.orderNumber} marked as reviewed.`);
         this.refreshPendingCount();
@@ -82,17 +96,26 @@ export class GuestOrdersPageComponent {
   };
 
   formatCurrency = (value: number): string => {
-    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value);
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2,
+    }).format(value);
   };
 
   private refreshPendingCount = (): void => {
-    this.guestOrders.refreshPendingCount().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.pendingCountRefreshFailed = false; },
-      error: () => {
-        if (this.pendingCountRefreshFailed) return;
-        this.pendingCountRefreshFailed = true;
-        this.notifications.error('The pending guest-order count could not be refreshed.');
-      },
-    });
+    this.guestOrders
+      .refreshPendingCount()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.pendingCountRefreshFailed = false;
+        },
+        error: () => {
+          if (this.pendingCountRefreshFailed) return;
+          this.pendingCountRefreshFailed = true;
+          this.notifications.error('The pending guest-order count could not be refreshed.');
+        },
+      });
   };
 }

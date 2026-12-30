@@ -19,7 +19,10 @@ export class PwaInstallService {
     if (!isPlatformBrowser(this.platformId)) return;
 
     const standaloneNavigator = navigator as Navigator & { standalone?: boolean };
-    this.isInstalled.set(window.matchMedia('(display-mode: standalone)').matches || standaloneNavigator.standalone === true);
+    this.isInstalled.set(
+      window.matchMedia('(display-mode: standalone)').matches ||
+        standaloneNavigator.standalone === true,
+    );
     this.isIos.set(/iphone|ipad|ipod/i.test(navigator.userAgent) && !this.isInstalled());
 
     window.addEventListener('beforeinstallprompt', (event: Event) => {

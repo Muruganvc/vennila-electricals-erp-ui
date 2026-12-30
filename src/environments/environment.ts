@@ -6,7 +6,16 @@ export const environment = {
     address: 'Op.Govt.Higher Secondary School, Theerthamalai, Harur, Dharmapuri, Tamil Nadu 606202',
     phone: '9994277980',
     email: 'vcmuruganmca@gmail.com',
-    services: ['Electrical works', 'Plumbing', 'Rewiring', 'Installation','Motor winding', 'Motor repairing', 'Motor servicing', 'Motor maintenance'],
+    services: [
+      'Electrical works',
+      'Plumbing',
+      'Rewiring',
+      'Installation',
+      'Motor winding',
+      'Motor repairing',
+      'Motor servicing',
+      'Motor maintenance',
+    ],
   },
   demoAuthEnabled: false,
   demoCredentials: {

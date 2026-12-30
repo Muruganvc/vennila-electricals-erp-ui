@@ -13,7 +13,14 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    RouterLink,
+  ],
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,8 +35,14 @@ export class LoginComponent {
   readonly resetSubmitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
-    email: [environment.demoAuthEnabled ? environment.demoCredentials.email : '', [Validators.required, Validators.email]],
-    password: [environment.demoAuthEnabled ? environment.demoCredentials.password : '', [Validators.required, Validators.minLength(3)]],
+    email: [
+      environment.demoAuthEnabled ? environment.demoCredentials.email : '',
+      [Validators.required, Validators.email],
+    ],
+    password: [
+      environment.demoAuthEnabled ? environment.demoCredentials.password : '',
+      [Validators.required, Validators.minLength(3)],
+    ],
   });
 
   private readonly auth = inject(AuthService);
@@ -42,27 +55,39 @@ export class LoginComponent {
     if (this.form.invalid || this.submitting()) return;
     this.submitting.set(true);
     this.error.set(null);
-    this.auth.login(this.form.getRawValue()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (session) => this.router.navigateByUrl(session.mustChangePassword ? '/administration/change-password' : '/dashboard'),
-      error: () => { this.error.set('Sign-in failed. Check your credentials or contact your administrator.'); this.submitting.set(false); },
-    });
+    this.auth
+      .login(this.form.getRawValue())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (session) =>
+          this.router.navigateByUrl(
+            session.mustChangePassword ? '/administration/change-password' : '/dashboard',
+          ),
+        error: () => {
+          this.error.set('Sign-in failed. Check your credentials or contact your administrator.');
+          this.submitting.set(false);
+        },
+      });
   };
 
   requestPasswordReset = (): void => {
     const email = this.resetEmail().trim();
     if (!email || this.resetSubmitting()) return;
     this.resetSubmitting.set(true);
-    this.auth.requestPasswordReset(email).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (response) => {
-        this.error.set(null);
-        this.resetRequestOpen.set(false);
-        this.resetSubmitting.set(false);
-        this.notifications.info(response.message);
-      },
-      error: () => {
-        this.resetSubmitting.set(false);
-        this.notifications.error('The reset request could not be submitted. Please try again.');
-      },
-    });
+    this.auth
+      .requestPasswordReset(email)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (response) => {
+          this.error.set(null);
+          this.resetRequestOpen.set(false);
+          this.resetSubmitting.set(false);
+          this.notifications.info(response.message);
+        },
+        error: () => {
+          this.resetSubmitting.set(false);
+          this.notifications.error('The reset request could not be submitted. Please try again.');
+        },
+      });
   };
 }

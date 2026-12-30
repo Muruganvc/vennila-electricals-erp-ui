@@ -19,7 +19,13 @@ export class ThemeService {
   ] as const;
   private readonly readSavedMode = (): ThemeMode => {
     const mode = this.storage?.getItem(THEME_STORAGE_KEY);
-    return mode === 'dark' || mode === 'green' || mode === 'blue' || mode === 'purple' || mode === 'red' ? mode : 'light';
+    return mode === 'dark' ||
+      mode === 'green' ||
+      mode === 'blue' ||
+      mode === 'purple' ||
+      mode === 'red'
+      ? mode
+      : 'light';
   };
   readonly currentMode = signal(this.readSavedMode());
 

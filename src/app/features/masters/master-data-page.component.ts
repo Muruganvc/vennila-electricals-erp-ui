@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -7,9 +14,16 @@ import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
 import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynamic-form.component';
-import { DynamicFormField, DynamicFormOption } from '../../shared/components/dynamic-form/dynamic-form.models';
+import {
+  DynamicFormField,
+  DynamicFormOption,
+} from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
-import { DynamicTableAction, DynamicTableQuery, RowAction } from '../../shared/components/dynamic-table/dynamic-table.models';
+import {
+  DynamicTableAction,
+  DynamicTableQuery,
+  RowAction,
+} from '../../shared/components/dynamic-table/dynamic-table.models';
 import { PageResponse } from '../../core/models/api.models';
 import { MasterDefinition, MasterRecord } from './master-data.models';
 import { MASTER_DEFINITIONS } from './master-definitions';
@@ -18,7 +32,13 @@ import { MasterDataService } from './master-data.service';
 @Component({
   selector: 'app-master-data-page',
   standalone: true,
-  imports: [DynamicFormComponent, DynamicTableComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [
+    DynamicFormComponent,
+    DynamicTableComponent,
+    MatButtonModule,
+    MatIconModule,
+    RouterLink,
+  ],
   templateUrl: './master-data-page.component.html',
   styleUrl: './master-data-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,10 +56,16 @@ export class MasterDataPageComponent {
   readonly fields = signal<readonly DynamicFormField[]>([]);
   readonly actions = computed<readonly RowAction[]>(() => [
     'view',
-    ...(this.auth.hasPermission(`${this.definition()?.permission}.update`) ? ['edit' as const] : []),
-    ...(this.auth.hasPermission(`${this.definition()?.permission}.delete`) ? ['delete' as const] : []),
+    ...(this.auth.hasPermission(`${this.definition()?.permission}.update`)
+      ? ['edit' as const]
+      : []),
+    ...(this.auth.hasPermission(`${this.definition()?.permission}.delete`)
+      ? ['delete' as const]
+      : []),
   ]);
-  readonly canCreate = computed(() => this.auth.hasPermission(`${this.definition()?.permission}.create`));
+  readonly canCreate = computed(() =>
+    this.auth.hasPermission(`${this.definition()?.permission}.create`),
+  );
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
 
   private readonly route = inject(ActivatedRoute);
@@ -72,10 +98,20 @@ export class MasterDataPageComponent {
     this.query = query;
     if (!query.suppressLoading) this.loading.set(true);
     this.error.set(null);
-    this.masterData.list(definition.endpoint, query).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (page: PageResponse<MasterRecord>) => { this.records.set(page.items); this.totalCount.set(page.totalCount); this.loading.set(false); },
-      error: () => { this.error.set(`${definition.title} could not be loaded. Try again later.`); this.loading.set(false); },
-    });
+    this.masterData
+      .list(definition.endpoint, query)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page: PageResponse<MasterRecord>) => {
+          this.records.set(page.items);
+          this.totalCount.set(page.totalCount);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.error.set(`${definition.title} could not be loaded. Try again later.`);
+          this.loading.set(false);
+        },
+      });
   };
 
   startCreate = (): void => {
@@ -94,17 +130,31 @@ export class MasterDataPageComponent {
     if (event.action === 'delete') {
       if (!this.auth.hasPermission(`${definition.permission}.delete`)) return;
       const recordName = String(event.row['name'] ?? event.row['code'] ?? event.row['id']).trim();
-      this.confirmation.confirm({ title: `Delete ${definition.singular.toLowerCase()}?`, message: `“${recordName}” may be in use by other records. This deletion cannot be undone.`, confirmLabel: 'Delete', destructive: true })
-        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe((confirmed) => {
+      this.confirmation
+        .confirm({
+          title: `Delete ${definition.singular.toLowerCase()}?`,
+          message: `“${recordName}” may be in use by other records. This deletion cannot be undone.`,
+          confirmLabel: 'Delete',
+          destructive: true,
+        })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((confirmed) => {
           if (!confirmed) return;
-          this.masterData.delete(definition.endpoint, event.row.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: () => { this.notifications.success(`${definition.singular} deleted.`); this.load(); },
-            error: () => this.notifications.error(`${definition.singular} could not be deleted.`),
-          });
+          this.masterData
+            .delete(definition.endpoint, event.row.id)
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe({
+              next: () => {
+                this.notifications.success(`${definition.singular} deleted.`);
+                this.load();
+              },
+              error: () => this.notifications.error(`${definition.singular} could not be deleted.`),
+            });
         });
       return;
     }
-    if (event.action === 'edit' && !this.auth.hasPermission(`${definition.permission}.update`)) return;
+    if (event.action === 'edit' && !this.auth.hasPermission(`${definition.permission}.update`))
+      return;
     this.selected.set(event.row);
     this.mode.set('edit');
     this.readOnly.set(event.action === 'view');
@@ -114,12 +164,17 @@ export class MasterDataPageComponent {
 
   submit = (value: Record<string, unknown>): void => {
     const definition = this.definition();
-    if (!definition || this.readOnly()) { this.closeForm(); return; }
+    if (!definition || this.readOnly()) {
+      this.closeForm();
+      return;
+    }
     const selected = this.selected();
-    if (!(selected ? this.auth.hasPermission(`${definition.permission}.update`) : this.canCreate())) return;
+    if (!(selected ? this.auth.hasPermission(`${definition.permission}.update`) : this.canCreate()))
+      return;
     const request = { ...value };
     request['status'] = value['status'] === true ? 'Active' : 'Inactive';
-    if (definition.endpoint === 'units' && request['decimalPlaces'] == null) request['decimalPlaces'] = 0;
+    if (definition.endpoint === 'units' && request['decimalPlaces'] == null)
+      request['decimalPlaces'] = 0;
     delete request['id'];
     delete request['categoryName'];
     delete request['outstanding'];
@@ -127,25 +182,51 @@ export class MasterDataPageComponent {
       ? this.masterData.update(definition.endpoint, selected.id, request)
       : this.masterData.create(definition.endpoint, request);
     request$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.notifications.success(`${definition.singular} ${selected ? 'updated' : 'created'}.`); this.closeForm(); this.load(); },
-      error: () => this.notifications.error(`${definition.singular} could not be saved. Review the fields and try again.`),
+      next: () => {
+        this.notifications.success(`${definition.singular} ${selected ? 'updated' : 'created'}.`);
+        this.closeForm();
+        this.load();
+      },
+      error: () =>
+        this.notifications.error(
+          `${definition.singular} could not be saved. Review the fields and try again.`,
+        ),
     });
   };
 
   initialValue = (): Record<string, unknown> => {
     const selected = this.selected();
     return selected
-      ? { ...selected, categoryIds: selected['categoryIds'] ?? [], status: String(selected['status']).toLowerCase() === 'active' }
+      ? {
+          ...selected,
+          categoryIds: selected['categoryIds'] ?? [],
+          status: String(selected['status']).toLowerCase() === 'active',
+        }
       : { status: true, ...(this.definition()?.endpoint === 'brands' ? { categoryIds: [] } : {}) };
   };
-  closeForm = (): void => { this.formOpen.set(false); this.selected.set(null); };
+  closeForm = (): void => {
+    this.formOpen.set(false);
+    this.selected.set(null);
+  };
 
   private loadDynamicOptions = (definition: MasterDefinition): void => {
-    if (!definition.fields.some((item) => item.name === 'categoryId' || item.name === 'categoryIds')) return;
-    this.masterData.options('lookups/categories').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (options) => this.fields.set(definition.fields.map((item) =>
-        item.name === 'categoryId' || item.name === 'categoryIds' ? { ...item, options } : item)),
-      error: () => this.notifications.error('Category options could not be loaded.'),
-    });
+    if (
+      !definition.fields.some((item) => item.name === 'categoryId' || item.name === 'categoryIds')
+    )
+      return;
+    this.masterData
+      .options('lookups/categories')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (options) =>
+          this.fields.set(
+            definition.fields.map((item) =>
+              item.name === 'categoryId' || item.name === 'categoryIds'
+                ? { ...item, options }
+                : item,
+            ),
+          ),
+        error: () => this.notifications.error('Category options could not be loaded.'),
+      });
   };
 }

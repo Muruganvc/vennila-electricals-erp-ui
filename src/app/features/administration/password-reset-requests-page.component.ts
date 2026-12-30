@@ -28,27 +28,39 @@ export class PasswordResetRequestsPageComponent {
 
   load = (): void => {
     this.loading.set(true);
-    this.service.passwordResetRequests().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (requests) => { this.requests.set(requests); this.loading.set(false); },
-      error: () => { this.notifications.error('Password reset requests could not be loaded.'); this.loading.set(false); },
-    });
+    this.service
+      .passwordResetRequests()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (requests) => {
+          this.requests.set(requests);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.notifications.error('Password reset requests could not be loaded.');
+          this.loading.set(false);
+        },
+      });
   };
 
   reset = (request: PasswordResetRequestRecord): void => {
     this.resettingUserId.set(request.userId);
-    this.service.resetUserPassword(request.userId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (result) => {
-        this.resetResult.set({
-          userName: request.userName || request.email || 'User',
-          defaultPassword: result.defaultPassword,
-        });
-        this.resettingUserId.set(null);
-        this.load();
-      },
-      error: () => {
-        this.notifications.error('Password could not be reset.');
-        this.resettingUserId.set(null);
-      },
-    });
+    this.service
+      .resetUserPassword(request.userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.resetResult.set({
+            userName: request.userName || request.email || 'User',
+            defaultPassword: result.defaultPassword,
+          });
+          this.resettingUserId.set(null);
+          this.load();
+        },
+        error: () => {
+          this.notifications.error('Password could not be reset.');
+          this.resettingUserId.set(null);
+        },
+      });
   };
 }
