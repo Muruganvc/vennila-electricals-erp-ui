@@ -2,41 +2,15 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import {
-  AttendanceEntry,
-  AttendanceSettings,
   LeaveRequestRecord,
   LookupOption,
   PermissionRequestRecord,
-} from './attendance.models';
+} from './workforce-requests.models';
 
 @Injectable({ providedIn: 'root' })
-export class AttendanceService {
+export class WorkforceRequestService {
   private readonly api = inject(ApiService);
 
-  attendanceForDate = (date: string): Observable<AttendanceEntry[]> =>
-    this.api.get<AttendanceEntry[]>('attendance', { date });
-  myToday = (): Observable<AttendanceEntry> =>
-    this.api.get<AttendanceEntry>('attendance/mine/today');
-  myAttendance = (from: string, to: string): Observable<AttendanceEntry[]> =>
-    this.api.get<AttendanceEntry[]>('attendance/mine', { from, to });
-  checkIn = (): Observable<AttendanceEntry> =>
-    this.api.post<AttendanceEntry, Record<string, never>>('attendance/check-in', {});
-  checkOut = (): Observable<AttendanceEntry> =>
-    this.api.post<AttendanceEntry, Record<string, never>>('attendance/check-out', {});
-  markAttendance = (value: {
-    employeeId: number;
-    workDate: string;
-    status: string;
-    checkInAt: string | null;
-    checkOutAt: string | null;
-    note: string | null;
-  }): Observable<AttendanceEntry> => this.api.put<AttendanceEntry, typeof value>('attendance/manual', value);
-  settings = (): Observable<AttendanceSettings> =>
-    this.api.get<AttendanceSettings>('attendance/settings');
-  updateSettings = (value: AttendanceSettings): Observable<AttendanceSettings> =>
-    this.api.put<AttendanceSettings, AttendanceSettings>('attendance/settings', value);
-  employeeOptions = (): Observable<LookupOption[]> =>
-    this.api.get<LookupOption[]>('lookups/employees');
   leaveTypeOptions = (): Observable<LookupOption[]> =>
     this.api.get<LookupOption[]>('lookups/leave-types');
   myLeaveRequests = (): Observable<LeaveRequestRecord[]> =>
@@ -52,7 +26,11 @@ export class AttendanceService {
     reason: string;
   }): Observable<LeaveRequestRecord> =>
     this.api.post<LeaveRequestRecord, typeof value>('leave-requests', value);
-  decideLeave = (id: number, decision: 'Approve' | 'Reject', note: string): Observable<LeaveRequestRecord> =>
+  decideLeave = (
+    id: number,
+    decision: 'Approve' | 'Reject',
+    note: string,
+  ): Observable<LeaveRequestRecord> =>
     this.api.post<LeaveRequestRecord, { decision: string; note: string }>(
       `leave-requests/${id}/decision`,
       { decision, note },

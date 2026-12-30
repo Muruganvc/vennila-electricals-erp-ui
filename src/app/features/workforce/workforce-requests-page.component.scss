@@ -46,7 +46,6 @@
   box-shadow: 0 2px 6px #102d3608;
 }
 
-.today-panel,
 .section-heading,
 .actions {
   display: flex;
@@ -59,11 +58,6 @@
   justify-content: flex-end;
 }
 
-.today-panel > div:first-child {
-  min-width: 0;
-}
-
-.today-panel p,
 .section-heading p,
 .panel > p {
   margin: .35rem 0 0;
@@ -195,7 +189,6 @@ td small {
 
 @media (max-width: 720px) {
   .page-header,
-  .today-panel,
   .section-heading {
     align-items: stretch;
     flex-direction: column;

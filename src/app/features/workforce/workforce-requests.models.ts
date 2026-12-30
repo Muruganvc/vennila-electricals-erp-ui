@@ -1,15 +1,3 @@
-export interface AttendanceEntry {
-  employeeId: number;
-  employeeCode: string;
-  employeeName: string;
-  workDate: string;
-  status: string;
-  checkInAt: string | null;
-  checkOutAt: string | null;
-  note: string | null;
-  source: string;
-}
-
 export interface LeaveRequestRecord {
   id: number;
   employeeId: number;
@@ -38,11 +26,6 @@ export interface PermissionRequestRecord {
   status: string;
   reviewNote: string | null;
   createdAt: string;
-}
-
-export interface AttendanceSettings {
-  timeZoneId: string;
-  workingDays: string[];
 }
 
 export interface LookupOption {

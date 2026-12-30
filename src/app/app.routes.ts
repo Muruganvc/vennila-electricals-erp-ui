@@ -57,35 +57,19 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'attendance/manage',
-        data: { permission: 'attendance.read', workforceArea: 'attendance', workforceMode: 'manage' },
-        loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
-          ),
-      },
-      {
-        path: 'attendance/self',
-        data: { permission: 'attendance.self', workforceArea: 'attendance', workforceMode: 'self' },
-        loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
-          ),
-      },
-      {
         path: 'leave/manage',
         data: { permission: 'leave.read', workforceArea: 'leave', workforceMode: 'manage' },
         loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
+          import('./features/workforce/workforce-requests-page.component').then(
+            (module) => module.WorkforceRequestsPageComponent,
           ),
       },
       {
         path: 'leave/self',
         data: { permission: 'leave.apply', workforceArea: 'leave', workforceMode: 'self' },
         loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
+          import('./features/workforce/workforce-requests-page.component').then(
+            (module) => module.WorkforceRequestsPageComponent,
           ),
       },
       {
@@ -96,8 +80,8 @@ export const routes: Routes = [
           workforceMode: 'manage',
         },
         loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
+          import('./features/workforce/workforce-requests-page.component').then(
+            (module) => module.WorkforceRequestsPageComponent,
           ),
       },
       {
@@ -108,8 +92,8 @@ export const routes: Routes = [
           workforceMode: 'self',
         },
         loadComponent: () =>
-          import('./features/attendance/attendance-page.component').then(
-            (module) => module.AttendancePageComponent,
+          import('./features/workforce/workforce-requests-page.component').then(
+            (module) => module.WorkforceRequestsPageComponent,
           ),
       },
       {

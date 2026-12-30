@@ -2,166 +2,12 @@
   <div>
     <p class="eyebrow">PEOPLE &amp; TIME</p>
     <h1>{{ title() }}</h1>
-    <p class="page-subtitle">
-      Track workdays and check-in/out, submit leave or permission-time requests, and review requests
-      according to your role.
-    </p>
+    <p class="page-subtitle">Submit leave or permission-time requests and review requests according to your role.</p>
   </div>
   <button mat-stroked-button type="button" (click)="load()">
     <mat-icon>refresh</mat-icon> Refresh
   </button>
 </header>
-
-@if (area() === 'attendance' && mode() === 'self') {
-  <section class="panel today-panel">
-    <div>
-      <p class="eyebrow">TODAY</p>
-      <h2>{{ todayAttendance()?.employeeName || 'Attendance' }}</h2>
-      <p>
-        {{ todayAttendance()?.workDate || today }} ·
-        <strong>{{ todayAttendance()?.status || 'Loading' }}</strong>
-      </p>
-      <p>
-        Check-in: {{ formatDateTime(todayAttendance()?.checkInAt || null) }} · Check-out:
-        {{ formatDateTime(todayAttendance()?.checkOutAt || null) }}
-      </p>
-    </div>
-    <div class="actions">
-      @if (!todayAttendance()?.checkInAt) {
-        <button mat-flat-button color="primary" type="button" (click)="recordCheck('in')">
-          <mat-icon>login</mat-icon> Check in
-        </button>
-      } @else if (!todayAttendance()?.checkOutAt) {
-        <button mat-flat-button color="primary" type="button" (click)="recordCheck('out')">
-          <mat-icon>logout</mat-icon> Check out
-        </button>
-      }
-    </div>
-  </section>
-  <section class="panel">
-    <div class="section-heading">
-      <div><h2>Attendance history</h2><p>Review your recorded workdays.</p></div>
-      <div class="date-range">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>From</mat-label>
-          <input #fromDateInput matInput type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
-          <button mat-icon-button matIconSuffix type="button" aria-label="Choose from date" (click)="openNativePicker(fromDateInput)"><mat-icon>calendar_month</mat-icon></button>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>To</mat-label>
-          <input #toDateInput matInput type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
-          <button mat-icon-button matIconSuffix type="button" aria-label="Choose to date" (click)="openNativePicker(toDateInput)"><mat-icon>calendar_month</mat-icon></button>
-        </mat-form-field>
-        <button mat-stroked-button type="button" (click)="loadMyAttendance()">Load history</button>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Note</th></tr></thead>
-        <tbody>
-          @for (row of history(); track row.workDate) {
-            <tr>
-              <td>{{ row.workDate }}</td><td><span class="status">{{ row.status }}</span></td>
-              <td>{{ formatDateTime(row.checkInAt) }}</td><td>{{ formatDateTime(row.checkOutAt) }}</td>
-              <td>{{ row.note || '—' }}</td>
-            </tr>
-          } @empty {
-            <tr><td class="empty" colspan="5">{{ loading() ? 'Loading attendance…' : 'No attendance records for this range.' }}</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-}
-
-@if (area() === 'attendance' && mode() === 'manage') {
-  <section class="panel">
-    <div class="section-heading">
-      <div><h2>Daily attendance</h2><p>Review or manually update employee attendance.</p></div>
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>Work date</mat-label>
-        <input #selectedDateInput matInput type="date" name="selectedDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" />
-        <button mat-icon-button matIconSuffix type="button" aria-label="Choose work date" (click)="openNativePicker(selectedDateInput)"><mat-icon>calendar_month</mat-icon></button>
-      </mat-form-field>
-      <button mat-stroked-button type="button" (click)="loadManagedAttendance()">Load date</button>
-    </div>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Employee</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Source</th><th>Note</th></tr></thead>
-        <tbody>
-          @for (row of attendance(); track row.employeeId) {
-            <tr>
-              <td><strong>{{ row.employeeName }}</strong><small>{{ row.employeeCode }}</small></td>
-              <td><span class="status">{{ row.status }}</span></td>
-              <td>{{ formatDateTime(row.checkInAt) }}</td><td>{{ formatDateTime(row.checkOutAt) }}</td>
-              <td>{{ row.source }}</td><td>{{ row.note || '—' }}</td>
-            </tr>
-          } @empty {
-            <tr><td class="empty" colspan="6">{{ loading() ? 'Loading attendance…' : 'No employee records found.' }}</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  @if (hasAttendanceMark()) {
-    <section class="panel">
-      <h2>Manual attendance entry</h2>
-      <p>Entered timestamps use the configured business timezone: {{ settings().timeZoneId }}.</p>
-      <form class="form-grid" (ngSubmit)="saveManualAttendance()">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Employee</mat-label>
-          <mat-select name="manualEmployeeId" required [(ngModel)]="manualEmployeeId">
-            <mat-option [value]="null">Select employee</mat-option>
-            @for (item of employeeOptions(); track item.value) { <mat-option [value]="item.value">{{ item.label }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Status</mat-label>
-          <mat-select name="manualStatus" [(ngModel)]="manualStatus">
-            <mat-option value="Present">Present</mat-option><mat-option value="Absent">Absent</mat-option><mat-option value="Leave">Leave</mat-option><mat-option value="Half day">Half day</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Check-in</mat-label>
-          <input #manualCheckInInput matInput type="datetime-local" name="manualCheckIn" [(ngModel)]="manualCheckIn" />
-          <button mat-icon-button matIconSuffix type="button" aria-label="Choose check-in date and time" (click)="openNativePicker(manualCheckInInput)"><mat-icon>schedule</mat-icon></button>
-        </mat-form-field>
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Check-out</mat-label>
-          <input #manualCheckOutInput matInput type="datetime-local" name="manualCheckOut" [(ngModel)]="manualCheckOut" />
-          <button mat-icon-button matIconSuffix type="button" aria-label="Choose check-out date and time" (click)="openNativePicker(manualCheckOutInput)"><mat-icon>schedule</mat-icon></button>
-        </mat-form-field>
-        <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
-          <mat-label>Note</mat-label>
-          <input matInput name="manualNote" maxlength="1000" [(ngModel)]="manualNote" />
-        </mat-form-field>
-        <div class="form-actions">
-          <button mat-flat-button color="primary" type="submit">Save attendance</button>
-        </div>
-      </form>
-    </section>
-  }
-
-  @if (hasAttendanceSettings()) {
-    <section class="panel">
-      <h2>Work schedule and timezone</h2>
-      <p>Self-service attendance uses this timezone to determine the work date.</p>
-      <mat-form-field appearance="outline" class="timezone-field" subscriptSizing="dynamic">
-        <mat-label>Business timezone</mat-label>
-        <input matInput name="timeZoneId" [(ngModel)]="timeZoneIdDraft" placeholder="Asia/Kolkata" />
-      </mat-form-field>
-      <div class="working-days">
-        @for (day of days; track day) {
-          <mat-checkbox [checked]="settings().workingDays.includes(day)" (change)="toggleWorkingDay(day, $event.checked)">{{ day }}</mat-checkbox>
-        }
-      </div>
-      <div class="panel-actions">
-        <button mat-flat-button color="primary" type="button" (click)="saveSettings()">Save schedule</button>
-      </div>
-    </section>
-  }
-}
 
 @if (area() === 'leave' && mode() === 'self') {
   <section class="panel">
@@ -247,7 +93,7 @@
 @if (area() === 'permission-time' && mode() === 'self') {
   <section class="panel">
     <h2>Request permission time</h2>
-    <p>Times use the business timezone: {{ settings().timeZoneId }}.</p>
+    <p>Times use your local timezone.</p>
     <form class="form-grid" (ngSubmit)="submitPermission()">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Starts at</mat-label>
