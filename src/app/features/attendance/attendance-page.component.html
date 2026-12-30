@@ -42,8 +42,16 @@
     <div class="section-heading">
       <div><h2>Attendance history</h2><p>Review your recorded workdays.</p></div>
       <div class="date-range">
-        <label>From <input type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" /></label>
-        <label>To <input type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" /></label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>From</mat-label>
+          <input #fromDateInput matInput type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" />
+          <button mat-icon-button matIconSuffix type="button" aria-label="Choose from date" (click)="openNativePicker(fromDateInput)"><mat-icon>calendar_month</mat-icon></button>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>To</mat-label>
+          <input #toDateInput matInput type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" />
+          <button mat-icon-button matIconSuffix type="button" aria-label="Choose to date" (click)="openNativePicker(toDateInput)"><mat-icon>calendar_month</mat-icon></button>
+        </mat-form-field>
         <button mat-stroked-button type="button" (click)="loadMyAttendance()">Load history</button>
       </div>
     </div>
@@ -70,7 +78,11 @@
   <section class="panel">
     <div class="section-heading">
       <div><h2>Daily attendance</h2><p>Review or manually update employee attendance.</p></div>
-      <label>Work date <input type="date" name="selectedDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" /></label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Work date</mat-label>
+        <input #selectedDateInput matInput type="date" name="selectedDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" />
+        <button mat-icon-button matIconSuffix type="button" aria-label="Choose work date" (click)="openNativePicker(selectedDateInput)"><mat-icon>calendar_month</mat-icon></button>
+      </mat-form-field>
       <button mat-stroked-button type="button" (click)="loadManagedAttendance()">Load date</button>
     </div>
     <div class="table-wrap">
@@ -97,21 +109,36 @@
       <h2>Manual attendance entry</h2>
       <p>Entered timestamps use the configured business timezone: {{ settings().timeZoneId }}.</p>
       <form class="form-grid" (ngSubmit)="saveManualAttendance()">
-        <label>Employee
-          <select name="manualEmployeeId" required [(ngModel)]="manualEmployeeId">
-            <option [ngValue]="null">Select employee</option>
-            @for (item of employeeOptions(); track item.value) { <option [ngValue]="item.value">{{ item.label }}</option> }
-          </select>
-        </label>
-        <label>Status
-          <select name="manualStatus" [(ngModel)]="manualStatus">
-            <option>Present</option><option>Absent</option><option>Leave</option><option>Half day</option>
-          </select>
-        </label>
-        <label>Check-in <input type="datetime-local" name="manualCheckIn" [(ngModel)]="manualCheckIn" /></label>
-        <label>Check-out <input type="datetime-local" name="manualCheckOut" [(ngModel)]="manualCheckOut" /></label>
-        <label class="wide">Note <input name="manualNote" maxlength="1000" [(ngModel)]="manualNote" /></label>
-        <button mat-flat-button color="primary" type="submit">Save attendance</button>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Employee</mat-label>
+          <mat-select name="manualEmployeeId" required [(ngModel)]="manualEmployeeId">
+            <mat-option [value]="null">Select employee</mat-option>
+            @for (item of employeeOptions(); track item.value) { <mat-option [value]="item.value">{{ item.label }}</mat-option> }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Status</mat-label>
+          <mat-select name="manualStatus" [(ngModel)]="manualStatus">
+            <mat-option value="Present">Present</mat-option><mat-option value="Absent">Absent</mat-option><mat-option value="Leave">Leave</mat-option><mat-option value="Half day">Half day</mat-option>
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Check-in</mat-label>
+          <input #manualCheckInInput matInput type="datetime-local" name="manualCheckIn" [(ngModel)]="manualCheckIn" />
+          <button mat-icon-button matIconSuffix type="button" aria-label="Choose check-in date and time" (click)="openNativePicker(manualCheckInInput)"><mat-icon>schedule</mat-icon></button>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Check-out</mat-label>
+          <input #manualCheckOutInput matInput type="datetime-local" name="manualCheckOut" [(ngModel)]="manualCheckOut" />
+          <button mat-icon-button matIconSuffix type="button" aria-label="Choose check-out date and time" (click)="openNativePicker(manualCheckOutInput)"><mat-icon>schedule</mat-icon></button>
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+          <mat-label>Note</mat-label>
+          <input matInput name="manualNote" maxlength="1000" [(ngModel)]="manualNote" />
+        </mat-form-field>
+        <div class="form-actions">
+          <button mat-flat-button color="primary" type="submit">Save attendance</button>
+        </div>
       </form>
     </section>
   }
@@ -120,19 +147,18 @@
     <section class="panel">
       <h2>Work schedule and timezone</h2>
       <p>Self-service attendance uses this timezone to determine the work date.</p>
-      <label class="timezone-field">Business timezone
-        <input
-          name="timeZoneId"
-          [(ngModel)]="timeZoneIdDraft"
-          placeholder="Asia/Kolkata"
-        />
-      </label>
+      <mat-form-field appearance="outline" class="timezone-field" subscriptSizing="dynamic">
+        <mat-label>Business timezone</mat-label>
+        <input matInput name="timeZoneId" [(ngModel)]="timeZoneIdDraft" placeholder="Asia/Kolkata" />
+      </mat-form-field>
       <div class="working-days">
         @for (day of days; track day) {
-          <label><input type="checkbox" [checked]="settings().workingDays.includes(day)" (change)="toggleWorkingDay(day, $any($event.target).checked)" /> {{ day }}</label>
+          <mat-checkbox [checked]="settings().workingDays.includes(day)" (change)="toggleWorkingDay(day, $event.checked)">{{ day }}</mat-checkbox>
         }
       </div>
-      <button mat-flat-button color="primary" type="button" (click)="saveSettings()">Save schedule</button>
+      <div class="panel-actions">
+        <button mat-flat-button color="primary" type="button" (click)="saveSettings()">Save schedule</button>
+      </div>
     </section>
   }
 }
@@ -141,22 +167,39 @@
   <section class="panel">
     <h2>Apply for leave</h2>
     <form class="form-grid" (ngSubmit)="submitLeave()">
-      <label>Leave type
-        <select name="leaveTypeId" required [(ngModel)]="leaveTypeId">
-          <option [ngValue]="null">Select leave type</option>
-          @for (item of leaveTypes(); track item.value) { <option [ngValue]="item.value">{{ item.label }}</option> }
-        </select>
-      </label>
-      <label>From <input type="date" name="leaveStartDate" required [(ngModel)]="leaveStartDate" /></label>
-      <label>To <input type="date" name="leaveEndDate" required [(ngModel)]="leaveEndDate" /></label>
-      <label class="inline"><input type="checkbox" name="leaveHalfDay" [(ngModel)]="leaveHalfDay" /> Half-day leave</label>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Leave type</mat-label>
+        <mat-select name="leaveTypeId" required [(ngModel)]="leaveTypeId">
+          <mat-option [value]="null">Select leave type</mat-option>
+          @for (item of leaveTypes(); track item.value) { <mat-option [value]="item.value">{{ item.label }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>From</mat-label>
+        <input #leaveStartDateInput matInput type="date" name="leaveStartDate" required [(ngModel)]="leaveStartDate" />
+        <button mat-icon-button matIconSuffix type="button" aria-label="Choose leave start date" (click)="openNativePicker(leaveStartDateInput)"><mat-icon>calendar_month</mat-icon></button>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>To</mat-label>
+        <input #leaveEndDateInput matInput type="date" name="leaveEndDate" required [(ngModel)]="leaveEndDate" />
+        <button mat-icon-button matIconSuffix type="button" aria-label="Choose leave end date" (click)="openNativePicker(leaveEndDateInput)"><mat-icon>calendar_month</mat-icon></button>
+      </mat-form-field>
+      <mat-checkbox name="leaveHalfDay" [(ngModel)]="leaveHalfDay">Half-day leave</mat-checkbox>
       @if (leaveHalfDay) {
-        <label>Half-day part
-          <select name="leaveHalfDayPart" [(ngModel)]="leaveHalfDayPart"><option>Morning</option><option>Afternoon</option></select>
-        </label>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Half-day part</mat-label>
+          <mat-select name="leaveHalfDayPart" [(ngModel)]="leaveHalfDayPart">
+            <mat-option value="Morning">Morning</mat-option><mat-option value="Afternoon">Afternoon</mat-option>
+          </mat-select>
+        </mat-form-field>
       }
-      <label class="wide">Reason <textarea name="leaveReason" rows="3" maxlength="1000" required [(ngModel)]="leaveReason"></textarea></label>
-      <button mat-flat-button color="primary" type="submit">Submit leave request</button>
+      <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+        <mat-label>Reason</mat-label>
+        <textarea matInput name="leaveReason" rows="3" maxlength="1000" required [(ngModel)]="leaveReason"></textarea>
+      </mat-form-field>
+      <div class="form-actions">
+        <button mat-flat-button color="primary" type="submit">Submit leave request</button>
+      </div>
     </form>
   </section>
 }
@@ -165,9 +208,10 @@
   <section class="panel">
     <h2>{{ mode() === 'manage' ? 'Requests for review' : 'My leave requests' }}</h2>
     @if (mode() === 'manage' && canApproveLeave()) {
-      <label class="timezone-field">Review note (optional)
-        <input name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
-      </label>
+      <mat-form-field appearance="outline" class="timezone-field" subscriptSizing="dynamic">
+        <mat-label>Review note (optional)</mat-label>
+        <input matInput name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
+      </mat-form-field>
     }
     <div class="table-wrap">
       <table>
@@ -205,10 +249,23 @@
     <h2>Request permission time</h2>
     <p>Times use the business timezone: {{ settings().timeZoneId }}.</p>
     <form class="form-grid" (ngSubmit)="submitPermission()">
-      <label>Starts at <input type="datetime-local" name="permissionStartsAt" required [(ngModel)]="permissionStartsAt" /></label>
-      <label>Ends at <input type="datetime-local" name="permissionEndsAt" required [(ngModel)]="permissionEndsAt" /></label>
-      <label class="wide">Reason <textarea name="permissionReason" rows="3" maxlength="1000" required [(ngModel)]="permissionReason"></textarea></label>
-      <button mat-flat-button color="primary" type="submit">Submit permission request</button>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Starts at</mat-label>
+        <input #permissionStartsAtInput matInput type="datetime-local" name="permissionStartsAt" required [(ngModel)]="permissionStartsAt" />
+        <button mat-icon-button matIconSuffix type="button" aria-label="Choose permission start date and time" (click)="openNativePicker(permissionStartsAtInput)"><mat-icon>schedule</mat-icon></button>
+      </mat-form-field>
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Ends at</mat-label>
+        <input #permissionEndsAtInput matInput type="datetime-local" name="permissionEndsAt" required [(ngModel)]="permissionEndsAt" />
+        <button mat-icon-button matIconSuffix type="button" aria-label="Choose permission end date and time" (click)="openNativePicker(permissionEndsAtInput)"><mat-icon>schedule</mat-icon></button>
+      </mat-form-field>
+      <mat-form-field appearance="outline" class="wide" subscriptSizing="dynamic">
+        <mat-label>Reason</mat-label>
+        <textarea matInput name="permissionReason" rows="3" maxlength="1000" required [(ngModel)]="permissionReason"></textarea>
+      </mat-form-field>
+      <div class="form-actions">
+        <button mat-flat-button color="primary" type="submit">Submit permission request</button>
+      </div>
     </form>
   </section>
 }
@@ -217,9 +274,10 @@
   <section class="panel">
     <h2>{{ mode() === 'manage' ? 'Requests for review' : 'My permission-time requests' }}</h2>
     @if (mode() === 'manage' && canApprovePermission()) {
-      <label class="timezone-field">Review note (optional)
-        <input name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
-      </label>
+      <mat-form-field appearance="outline" class="timezone-field" subscriptSizing="dynamic">
+        <mat-label>Review note (optional)</mat-label>
+        <input matInput name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
+      </mat-form-field>
     }
     <div class="table-wrap">
       <table>

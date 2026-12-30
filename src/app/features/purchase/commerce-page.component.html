@@ -47,12 +47,20 @@
           <mat-icon>print</mat-icon> {{ showPrintPrompt() ? 'Yes, print' : 'Print receipt' }}
         </button>
         @if (whatsappInvoiceUrl(invoice); as whatsappUrl) {
-          <a mat-stroked-button [href]="whatsappUrl" target="_blank" rel="noopener noreferrer"
-            ><mat-icon>chat</mat-icon> Send via WhatsApp</a
-          >
+          <a class="whatsapp-action" mat-stroked-button [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">
+            <svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3Z" />
+              <path d="M8 7.2 6.8 8.4c-.7.8.5 3.4 2.2 5.1s4.3 2.9 5.1 2.2l1.2-1.2-2.5-1.8-1.1 1.1c-.9-.4-1.7-1.2-2.1-2.1l1.1-1.1L8 7.2Z" />
+            </svg>
+            Send via WhatsApp
+          </a>
         } @else {
-          <button mat-stroked-button type="button" disabled>
-            <mat-icon>chat</mat-icon> Send via WhatsApp
+          <button class="whatsapp-action" mat-stroked-button type="button" disabled>
+            <svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3Z" />
+              <path d="M8 7.2 6.8 8.4c-.7.8.5 3.4 2.2 5.1s4.3 2.9 5.1 2.2l1.2-1.2-2.5-1.8-1.1 1.1c-.9-.4-1.7-1.2-2.1-2.1l1.1-1.1L8 7.2Z" />
+            </svg>
+            Send via WhatsApp
           </button>
         }
         @if (showPrintPrompt()) {
@@ -63,9 +71,31 @@
         }
       </div>
     } @else {
-      <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)">
-        <mat-icon>picture_as_pdf</mat-icon> Print invoice PDF
-      </button>
+      <div class="print-prompt" role="group" aria-label="Purchase invoice actions">
+        <button mat-flat-button color="primary" type="button" (click)="printLatest(invoice)">
+          <mat-icon>print</mat-icon> Print invoice
+        </button>
+        @if (whatsappInvoiceUrl(invoice); as whatsappUrl) {
+          <a class="whatsapp-action" mat-stroked-button [href]="whatsappUrl" target="_blank" rel="noopener noreferrer">
+            <svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3Z" />
+              <path d="M8 7.2 6.8 8.4c-.7.8.5 3.4 2.2 5.1s4.3 2.9 5.1 2.2l1.2-1.2-2.5-1.8-1.1 1.1c-.9-.4-1.7-1.2-2.1-2.1l1.1-1.1L8 7.2Z" />
+            </svg>
+            Send via WhatsApp
+          </a>
+        } @else {
+          <button class="whatsapp-action" mat-stroked-button type="button" disabled>
+            <svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3Z" />
+              <path d="M8 7.2 6.8 8.4c-.7.8.5 3.4 2.2 5.1s4.3 2.9 5.1 2.2l1.2-1.2-2.5-1.8-1.1 1.1c-.9-.4-1.7-1.2-2.1-2.1l1.1-1.1L8 7.2Z" />
+            </svg>
+            Send via WhatsApp
+          </button>
+        }
+        @if (!whatsappInvoiceUrl(invoice)) {
+          <span>A valid supplier phone number is needed to open WhatsApp.</span>
+        }
+      </div>
     }
   </section>
 }
@@ -78,13 +108,21 @@
         <div>
           <h2>
             {{
-              isInvoice() ? 'Invoice details' : isReturn() ? 'Return details' : 'Payment details'
+              isInvoice()
+                ? isSales()
+                  ? 'Invoice & customer details'
+                  : 'Invoice details'
+                : isReturn()
+                  ? 'Return details'
+                  : 'Payment details'
             }}
           </h2>
           <p>
             {{
               isInvoice()
-                ? 'Enter details and add lines, then post the invoice.'
+                ? isSales()
+                  ? 'Enter invoice and optional customer details. Matching phone or email reuses a customer; leave customer fields blank for a walk-in sale.'
+                  : 'Enter details and add lines, then post the invoice.'
                 : isReturn()
                   ? 'Enter the return details and lines, then post the return.'
                   : isPayment()
@@ -125,62 +163,50 @@
       </div>
     </app-dynamic-form>
     @if (isInvoice() && isSales()) {
-      <div class="customer-entry">
-        <div class="customer-entry-heading">
-          <span class="step-indicator">02</span>
-          <div>
-            <h3>Customer details <span>(optional)</span></h3>
-            <p>
-              A matching phone or email reuses an existing customer. For a new customer, enter a
-              name and phone or email. Leave all fields blank for a walk-in sale.
-            </p>
-          </div>
-        </div>
-        <div class="customer-fields">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
-            ><mat-label>Customer name</mat-label
-            ><input
-              matInput
-              [ngModel]="customerName()"
-              (ngModelChange)="customerName.set($event)"
-              maxlength="200"
-          /></mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
-            ><mat-label>Phone</mat-label
-            ><input
-              matInput
-              type="tel"
-              phoneDigitsOnly
-              inputmode="numeric"
-              autocomplete="tel-national"
-              placeholder="10-digit phone number"
-              [ngModel]="customerPhone()"
-              (ngModelChange)="customerPhoneChanged($event)"
-              maxlength="10"
-              pattern="[0-9]{10}"
-            />
-            @if (customerPhoneInvalid()) {
-              <mat-error>Enter a 10-digit phone number.</mat-error>
-            }
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
-            ><mat-label>Email</mat-label
-            ><input
-              matInput
-              type="email"
-              [ngModel]="customerEmail()"
-              (ngModelChange)="customerEmail.set($event)"
-              maxlength="320"
-          /></mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic"
-            ><mat-label>Address</mat-label
-            ><input
-              matInput
-              [ngModel]="customerAddress()"
-              (ngModelChange)="customerAddress.set($event)"
-              maxlength="1000"
-          /></mat-form-field>
-        </div>
+      <div class="customer-fields">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Customer name</mat-label
+          ><input
+            matInput
+            [ngModel]="customerName()"
+            (ngModelChange)="customerName.set($event)"
+            maxlength="200"
+        /></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Phone</mat-label
+          ><input
+            matInput
+            type="tel"
+            phoneDigitsOnly
+            inputmode="numeric"
+            autocomplete="tel-national"
+            placeholder="10-digit phone number"
+            [ngModel]="customerPhone()"
+            (ngModelChange)="customerPhoneChanged($event)"
+            maxlength="10"
+            pattern="[0-9]{10}"
+          />
+          @if (customerPhoneInvalid()) {
+            <mat-error>Enter a 10-digit phone number.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Email</mat-label
+          ><input
+            matInput
+            type="email"
+            [ngModel]="customerEmail()"
+            (ngModelChange)="customerEmail.set($event)"
+            maxlength="320"
+        /></mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic"
+          ><mat-label>Address</mat-label
+          ><input
+            matInput
+            [ngModel]="customerAddress()"
+            (ngModelChange)="customerAddress.set($event)"
+            maxlength="1000"
+        /></mat-form-field>
       </div>
     }
   </section>
@@ -189,7 +215,7 @@
     <section class="document-panel lines-panel">
       <div class="panel-heading">
         <div>
-          <span class="step-indicator">{{ isSales() && !isReturn() ? '03' : '02' }}</span>
+          <span class="step-indicator">02</span>
           <div>
             <h2>{{ isReturn() ? 'Return lines' : 'Products and amounts' }}</h2>
             <p>Review quantities and amounts before posting.</p>
@@ -483,8 +509,8 @@
           {{ totalCount() }} documents ·
           {{
             isSales()
-              ? 'View prints the purchased-items receipt on the configured thermal paper width.'
-              : 'View opens a printable invoice PDF.'
+              ? 'Print sends the purchase invoice to the configured thermal paper width.'
+              : 'Print sends the sales receipt to the configured thermal printer.'
           }}
         </p>
       </div>

@@ -36,16 +36,53 @@ export class ExportService {
     rows: readonly (string | number)[][],
     fileName: string,
     title: string,
+    details?: {
+      subtitle: string;
+      left: { heading: string; lines: readonly string[] };
+      right: { heading: string; lines: readonly string[] };
+    },
   ): void => {
     void Promise.all([import('jspdf'), import('jspdf-autotable')])
       .then(([{ jsPDF }, { default: autoTable }]) => {
         const document = new jsPDF({ orientation: 'landscape' });
-        document.setFontSize(16);
-        document.text(title, 14, 16);
+        const pdfText = (value: string): string => value.replace(/₹/g, 'INR ');
+        document.setFont('helvetica', 'bold');
+        document.setFontSize(18);
+        const titleLines = document.splitTextToSize(pdfText(title), 269);
+        document.text(titleLines, document.internal.pageSize.getWidth() / 2, 16, { align: 'center' });
+        let startY = 17 + titleLines.length * 7;
+        if (details) {
+          const subtitleLines = document.splitTextToSize(pdfText(details.subtitle), 269);
+          document.setFont('helvetica', 'normal');
+          document.setFontSize(10);
+          document.text(subtitleLines, 14, startY);
+
+          const headingY = startY + subtitleLines.length * 5 + 3;
+          const leftX = 14;
+          const rightX = 151;
+          const columnWidth = 132;
+          const leftLines = details.left.lines.flatMap((line) =>
+            document.splitTextToSize(pdfText(line), columnWidth),
+          );
+          const rightLines = details.right.lines.flatMap((line) =>
+            document.splitTextToSize(pdfText(line), columnWidth),
+          );
+          document.setFont('helvetica', 'bold');
+          document.setFontSize(10);
+          document.text(pdfText(details.left.heading), leftX, headingY);
+          document.text(pdfText(details.right.heading), rightX, headingY);
+          document.setFont('helvetica', 'normal');
+          document.setFontSize(9);
+          if (leftLines.length) document.text(leftLines, leftX, headingY + 5);
+          if (rightLines.length) document.text(rightLines, rightX, headingY + 5);
+          startY = headingY + 8 + Math.max(leftLines.length, rightLines.length) * 4.5;
+        }
         autoTable(document, {
-          head: [[...headers]],
-          body: rows.map((row) => [...row]),
-          startY: 24,
+          head: [headers.map(pdfText)],
+          body: rows.map((row) =>
+            row.map((value) => (typeof value === 'string' ? pdfText(value) : value)),
+          ),
+          startY,
           styles: { fontSize: 8 },
         });
         document.save(`${this.safeName(fileName)}.pdf`);

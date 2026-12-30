@@ -57,6 +57,7 @@ tbody tr:hover .actions-cell { background: var(--surface-subtle); }
 .actions-cell mat-icon { font-size: 1.1rem; width: 1.1rem; height: 1.1rem; }
 .delete-action { color: #b42318; }
 .actions-cell button.whatsapp-action { color: #128c7e; }
+.actions-cell .whatsapp-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .actions-cell button.mat-mdc-icon-button:not(.delete-action):hover {
   background-color: #e1f2ed !important;
   color: var(--brand-strong);

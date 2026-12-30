@@ -39,13 +39,13 @@ import {
   DynamicTableQuery,
   RowAction,
 } from '../../shared/components/dynamic-table/dynamic-table.models';
-import { ExportService } from '../../shared/services/export.service';
 import { formatUiDate } from '../../shared/utils/date-format';
 import { CommerceQueryService } from '../commerce/commerce-query.service';
 import { PhoneDigitsOnlyDirective } from '../../shared/directives/phone-digits-only.directive';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import {
   ThermalReceiptPrintService,
+  ThermalPurchaseReceipt,
   ThermalSalesReceipt,
 } from '../../shared/services/thermal-receipt-print.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
@@ -134,6 +134,7 @@ interface InvoiceLineDetail {
   quantity: number;
   rate?: number;
   sellingPrice?: number;
+  purchasePrice?: number;
   discountPercentage?: number;
   gstPercentage?: number;
   taxAmount?: number;
@@ -141,9 +142,21 @@ interface InvoiceLineDetail {
 interface InvoiceDetail {
   id?: number;
   invoiceNumber: string;
+  supplierInvoiceNumber?: string;
+  supplierCode?: string;
   invoiceDate: string;
   partyName?: string;
   supplierName?: string;
+  supplierAddress?: string;
+  supplierPhone?: string;
+  supplierEmail?: string;
+  supplierGstin?: string;
+  companyName?: string;
+  companyLegalName?: string;
+  companyPhone?: string;
+  companyEmail?: string;
+  companyGstin?: string;
+  companyAddress?: string;
   customerName?: string;
   customerPhone?: string;
   lines?: InvoiceLineDetail[];
@@ -355,8 +368,9 @@ export class CommercePageComponent {
   readonly customerAddress = signal('');
   readonly rowActions = computed<readonly RowAction[]>(() => {
     if (this.isPayment()) return ['history'];
-    if (this.feature() === 'sales-invoices') return ['view', 'whatsapp'];
-    return this.feature() === 'purchase-invoices' ? ['view'] : [];
+    return ['sales-invoices', 'purchase-invoices'].includes(this.feature())
+      ? ['print', 'whatsapp']
+      : [];
   });
   @ViewChild(DynamicFormComponent) private headerForm?: DynamicFormComponent;
   private query: DynamicTableQuery = { page: 1, pageSize: 10 };
@@ -367,7 +381,6 @@ export class CommercePageComponent {
   private readonly sales = inject(SalesService);
   private readonly auth = inject(AuthService);
   private readonly notify = inject(NotificationService);
-  private readonly exports = inject(ExportService);
   private readonly companyProfile = inject(CompanyProfileService);
   private readonly receiptPrinter = inject(ThermalReceiptPrintService);
   private readonly confirmation = inject(ConfirmationService);
@@ -740,7 +753,7 @@ export class CommercePageComponent {
   };
 
   handleRowAction = (event: DynamicTableAction<CommerceRecord>): void => {
-    if (event.action === 'view') this.printInvoice(event.row);
+    if (event.action === 'print' || event.action === 'view') this.printInvoice(event.row);
     if (event.action === 'history') this.showPaymentHistory(event.row);
     if (event.action === 'whatsapp') this.sendInvoiceViaWhatsApp(event.row);
   };
@@ -754,16 +767,17 @@ export class CommercePageComponent {
 
     const target = window.open('about:blank', '_blank');
     if (target) target.opener = null;
-
+    const invoiceType = this.isSales() ? 'sales' : 'purchases';
+    const recipient = this.isSales() ? 'customer' : 'supplier';
     this.queries
-      .invoice<InvoiceDetail>('sales', invoiceId)
+      .invoice<InvoiceDetail>(invoiceType, invoiceId)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (invoice) => {
           const url = this.whatsappInvoiceUrl(invoice);
           if (!url) {
             target?.close();
-            this.notify.error('A valid customer phone number is required to open WhatsApp.');
+            this.notify.error(`A valid ${recipient} phone number is required to open WhatsApp.`);
             return;
           }
           if (target) {
@@ -778,6 +792,55 @@ export class CommercePageComponent {
           this.notify.error('Invoice details could not be retrieved for WhatsApp.');
         },
       });
+  };
+
+  whatsappInvoiceUrl = (invoice: InvoiceDetail): string | null => {
+    const recipientName = this.isSales() ? invoice.customerName : invoice.supplierName;
+    const recipientPhone = this.isSales() ? invoice.customerPhone : invoice.supplierPhone;
+    const digits = recipientPhone?.replace(/\D/g, '') ?? '';
+    const phone =
+      digits.length === 10
+        ? `91${digits}`
+        : digits.startsWith('0') && digits.length === 11
+          ? `91${digits.slice(1)}`
+          : digits;
+    if (!/^[1-9]\d{7,14}$/.test(phone)) return null;
+
+    const lines = (invoice.lines ?? []).flatMap((line, index) => {
+      const rate = line.rate ?? (this.isSales() ? line.sellingPrice : line.purchasePrice) ?? 0;
+      const taxable = line.quantity * rate * (1 - (line.discountPercentage ?? 0) / 100);
+      const tax = line.taxAmount ?? (taxable * (line.gstPercentage ?? 0)) / 100;
+      return [
+        `${index + 1}. ${this.invoiceLineDisplayName(line)}`,
+        `\u00a0\u00a0\u00a0${line.quantity} × ${this.money(rate)} | GST ${line.gstPercentage ?? 0}% ${this.money(tax)} | ${this.money(taxable + tax)}`,
+      ];
+    });
+    const totals = [
+      ['Subtotal:', this.money(invoice.subtotal ?? 0)],
+      ['Discount:', `-${this.money(invoice.discountTotal ?? 0)}`],
+      ['GST:', this.money(invoice.taxAmount ?? 0)],
+      ['Total:', this.money(invoice.totalAmount)],
+      ['Paid:', this.money(invoice.paidAmount)],
+      ['Balance due:', this.money(invoice.balanceAmount)],
+    ] as const;
+    const amountWidth = Math.max(...totals.map(([, amount]) => amount.length));
+    const alignedTotals = totals
+      .map(([label, amount]) => `${label.padEnd(14)}${amount.padStart(amountWidth)}`)
+      .join('\n');
+    const message = [
+      `*${this.companyProfile.profile().companyName}*`,
+      `${this.isSales() ? 'Sales' : 'Purchase'} invoice: ${this.isSales() ? invoice.invoiceNumber : invoice.supplierInvoiceNumber ?? invoice.invoiceNumber}`,
+      `Date: ${formatUiDate(invoice.invoiceDate)}`,
+      ...(recipientName ? [`${this.isSales() ? 'Customer' : 'Supplier'}: ${recipientName}`] : []),
+      '',
+      ...lines,
+      '',
+      '```',
+      alignedTotals,
+      '```',
+    ].join('\n');
+
+    return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
   };
 
   private showPaymentHistory = (row: CommerceRecord): void => {
@@ -806,25 +869,75 @@ export class CommercePageComponent {
   };
 
   print = (invoice: InvoiceDetail): void => {
-    const rows = (invoice.lines ?? []).map((line) => {
-      const rate = line.rate ?? line.sellingPrice ?? 0;
-      const discount = line.discountPercentage ?? 0;
-      const gst = line.gstPercentage ?? 0;
-      return [
-        line.productName,
-        line.quantity,
-        this.money(rate),
-        `${discount}%`,
-        `${gst}%`,
-        this.money(line.quantity * rate * (1 - discount / 100) * (1 + gst / 100)),
-      ];
-    });
-    this.exports.toPdf(
-      ['Product', 'Qty', 'Rate', 'Discount', 'GST', 'Amount'],
-      rows,
-      invoice.invoiceNumber,
-      `${this.isSales() ? 'Sales' : 'Purchase'} invoice ${invoice.invoiceNumber} · ${invoice.customerName ?? invoice.supplierName ?? invoice.partyName ?? ''} · ${formatUiDate(invoice.invoiceDate)}`,
-    );
+    const target = this.receiptPrinter.openWindow();
+    if (!target) {
+      this.notify.error('Allow pop-ups to print the purchase invoice.');
+      return;
+    }
+    const items = (invoice.lines ?? []).map((line) => ({
+      name: this.invoiceLineDisplayName(line),
+      quantity: line.quantity,
+      quantityUnit: line.quantityUnit,
+      unitPrice: line.rate ?? line.sellingPrice ?? 0,
+      discountPercentage: line.discountPercentage ?? 0,
+      gstPercentage: line.gstPercentage ?? 0,
+      taxAmount: line.taxAmount,
+    }));
+    const subtotal =
+      invoice.subtotal ?? items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const discountTotal =
+      invoice.discountTotal ??
+      items.reduce(
+        (sum, item) => sum + (item.quantity * item.unitPrice * item.discountPercentage) / 100,
+        0,
+      );
+    const taxTotal =
+      invoice.taxAmount ??
+      items.reduce(
+        (sum, item) =>
+          sum +
+          (item.quantity *
+            item.unitPrice *
+            (1 - item.discountPercentage / 100) *
+            item.gstPercentage) /
+            100,
+        0,
+      );
+    const company = this.companyProfile.profile();
+    const companyName =
+      invoice.companyName?.trim() ||
+      invoice.companyLegalName?.trim() ||
+      company.companyName?.trim() ||
+      company.legalName?.trim() ||
+      this.companyProfile.companyName();
+    const printCompany = {
+      ...company,
+      companyName,
+      legalName: invoice.companyLegalName?.trim() || company.legalName || companyName,
+      phone: invoice.companyPhone ?? company.phone,
+      email: invoice.companyEmail ?? company.email,
+      gstNumber: invoice.companyGstin ?? company.gstNumber,
+      address: invoice.companyAddress ?? company.address,
+    };
+    const receipt: ThermalPurchaseReceipt = {
+      invoiceNumber: invoice.invoiceNumber,
+      supplierInvoiceNumber: invoice.supplierInvoiceNumber ?? invoice.invoiceNumber,
+      invoiceDate: invoice.invoiceDate,
+      supplierName: invoice.supplierName ?? invoice.partyName,
+      supplierCode: invoice.supplierCode,
+      supplierAddress: invoice.supplierAddress,
+      supplierPhone: invoice.supplierPhone,
+      supplierEmail: invoice.supplierEmail,
+      supplierGstin: invoice.supplierGstin,
+      items,
+      subtotal,
+      discountTotal,
+      taxTotal,
+      total: invoice.totalAmount,
+      paid: invoice.paidAmount,
+      balance: invoice.balanceAmount,
+    };
+    this.receiptPrinter.print(target, printCompany, receipt);
   };
 
   printLatest = (invoice: InvoiceDetail): void => {
@@ -858,51 +971,6 @@ export class CommercePageComponent {
     this.printInvoice({ id: invoice.id });
   };
 
-  whatsappInvoiceUrl = (invoice: InvoiceDetail): string | null => {
-    const digits = invoice.customerPhone?.replace(/\D/g, '') ?? '';
-    const phone =
-      digits.length === 10
-        ? `91${digits}`
-        : digits.startsWith('0') && digits.length === 11
-          ? `91${digits.slice(1)}`
-          : digits;
-    if (!/^[1-9]\d{7,14}$/.test(phone)) return null;
-
-    const lines = (invoice.lines ?? []).map((line) => {
-      const rate = line.rate ?? line.sellingPrice ?? 0;
-      const taxable = line.quantity * rate * (1 - (line.discountPercentage ?? 0) / 100);
-      const tax = line.taxAmount ?? (taxable * (line.gstPercentage ?? 0)) / 100;
-      return `${this.invoiceLineDisplayName(line)} — ${line.quantity} × ${this.money(rate)} | GST ${line.gstPercentage ?? 0}% ${this.money(tax)} | ${this.money(taxable + tax)}`;
-    });
-    const companyName = this.companyProfile.profile().companyName;
-    const totals = [
-      ['Subtotal:', this.money(invoice.subtotal ?? 0)],
-      ['Discount:', `-${this.money(invoice.discountTotal ?? 0)}`],
-      ['GST:', this.money(invoice.taxAmount ?? 0)],
-      ['Total:', this.money(invoice.totalAmount)],
-      ['Paid:', this.money(invoice.paidAmount)],
-      ['Balance due:', this.money(invoice.balanceAmount)],
-    ] as const;
-    const amountWidth = Math.max(...totals.map(([, amount]) => amount.length));
-    const alignedTotals = totals
-      .map(([label, amount]) => `${label.padEnd(14)}${amount.padStart(amountWidth)}`)
-      .join('\n');
-    const message = [
-      `*${companyName}*`,
-      `Sales invoice: ${invoice.invoiceNumber}`,
-      `Date: ${formatUiDate(invoice.invoiceDate)}`,
-      ...(invoice.customerName ? [`Customer: ${invoice.customerName}`] : []),
-      '',
-      ...lines,
-      '',
-      '```',
-      alignedTotals,
-      '```',
-    ].join('\n');
-
-    return `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`;
-  };
-
   private fetchReceipt = (id: number, printWindow: Window): void => {
     this.queries
       .invoice<InvoiceDetail>('sales', id)
@@ -919,7 +987,7 @@ export class CommercePageComponent {
   private printCustomerReceipt = (invoice: InvoiceDetail, printWindow: Window | null): void => {
     if (!printWindow) return;
     const items = (invoice.lines ?? []).map((line) => ({
-      name: this.invoiceLineDisplayName(line, false),
+      name: this.invoiceLineDisplayName(line),
       quantity: line.quantity,
       quantityUnit: line.quantityUnit,
       unitPrice: line.rate ?? line.sellingPrice ?? 0,
@@ -964,28 +1032,29 @@ export class CommercePageComponent {
     this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
   };
 
-  private invoiceLineDisplayName = (line: InvoiceLineDetail, includeCompany = true): string => {
+  private invoiceLineDisplayName = (line: InvoiceLineDetail): string => {
     const product =
       line.productId == null
         ? undefined
         : this.productOptions().find((option) => Number(option.value) === line.productId);
     const brandName = line.brandName?.trim() || product?.brandName?.trim();
     const companyName = line.companyName?.trim() || product?.companyName?.trim();
-    const suffix = [
-      brandName,
-      includeCompany &&
+    let name = line.productName.trim();
+    if (
+      brandName &&
       companyName &&
-      companyName.toLocaleLowerCase() !== brandName?.toLocaleLowerCase()
-        ? companyName
-        : '',
-    ]
-      .filter(Boolean)
-      .join(' - ');
-    const name = line.productName.trim();
-    if (suffix) {
-      return name.toLocaleLowerCase().endsWith(` - ${suffix.toLocaleLowerCase()}`)
+      companyName.toLocaleLowerCase() !== brandName.toLocaleLowerCase()
+    ) {
+      const companySuffix = ` - ${companyName}`;
+      if (name.toLocaleLowerCase().endsWith(companySuffix.toLocaleLowerCase())) {
+        name = name.slice(0, -companySuffix.length).trim();
+      }
+    }
+    if (brandName) {
+      const brandSuffix = ` - ${brandName}`;
+      return name.toLocaleLowerCase().endsWith(brandSuffix.toLocaleLowerCase())
         ? name
-        : `${name} - ${suffix}`;
+        : `${name}${brandSuffix}`;
     }
     if (line.brandId === null || product?.brandId === null) {
       return name.toLocaleLowerCase().endsWith(' - brand not assigned')
@@ -1055,21 +1124,30 @@ export class CommercePageComponent {
       : (response as InvoiceDetail);
     this.latestInvoice.set(createdInvoice);
     this.showPrintPrompt.set(this.isSales());
-    if (this.isSales() && !createdInvoice.customerPhone && createdInvoice.id) {
+    const recipientPhone = this.isSales()
+      ? createdInvoice.customerPhone
+      : createdInvoice.supplierPhone;
+    if (!recipientPhone && createdInvoice.id) {
+      const invoiceType = this.isSales() ? 'sales' : 'purchases';
+      const recipient = this.isSales() ? 'customer' : 'supplier';
       this.queries
-        .invoice<InvoiceDetail>('sales', createdInvoice.id)
+        .invoice<InvoiceDetail>(invoiceType, createdInvoice.id)
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (details) => {
-            if (this.latestInvoice()?.id === createdInvoice.id && details.customerPhone) {
-              this.latestInvoice.update((current) =>
-                current ? { ...current, customerPhone: details.customerPhone } : current,
-              );
+            const detailsPhone = this.isSales() ? details.customerPhone : details.supplierPhone;
+            if (this.latestInvoice()?.id === createdInvoice.id && detailsPhone) {
+              this.latestInvoice.update((current) => {
+                if (!current) return current;
+                return this.isSales()
+                  ? { ...current, customerPhone: detailsPhone }
+                  : { ...current, supplierPhone: detailsPhone };
+              });
             }
           },
           error: () => {
             this.notify.info(
-              'The customer phone could not be loaded. Add a phone number to the customer record to send this invoice through WhatsApp.',
+              `The ${recipient} phone could not be loaded. Add a phone number to the ${recipient} record to send this invoice through WhatsApp.`,
             );
           },
         });
@@ -1185,7 +1263,7 @@ export class CommercePageComponent {
                 type: 'select' as const,
                 required: true,
                 row: 1,
-                columns: 3,
+                columns: this.isSales() ? 3 : 2,
                 columnSpan: 1,
                 options: this.partyOptions(),
               },
@@ -1196,23 +1274,10 @@ export class CommercePageComponent {
           type: 'date',
           required: true,
           row: 1,
-          columns: 3,
+          columns: this.isSales() ? 3 : 2,
           columnSpan: 1,
           defaultValue: new Date().toISOString().slice(0, 10),
         },
-        ...(this.isSales()
-          ? []
-          : [
-              {
-                name: 'supplierInvoiceNumber',
-                label: 'Supplier invoice no.',
-                type: 'text' as const,
-                required: true,
-                row: 1,
-                columns: 3,
-                columnSpan: 1,
-              },
-            ]),
         { name: 'notes', label: 'Notes', type: 'textarea', row: 2, columns: 1, columnSpan: 1 },
       ]);
       this.columns.set([]);
@@ -1342,6 +1407,9 @@ export class CommercePageComponent {
     this.fields.set([]);
     this.columns.set([
       { key: 'invoiceNumber', label: 'Invoice', sortable: true, filterable: true },
+      ...(!this.isSales()
+        ? [{ key: 'supplierInvoiceNumber', label: 'Supplier invoice no.' }]
+        : []),
       {
         key: this.isSales() ? 'customerName' : 'supplierName',
         label: this.partyName(),

@@ -140,8 +140,7 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
       statusColumn,
     ),
     fields: [
-      field('code', 'Supplier code', 'text', 1, 2, { required: true }),
-      field('name', 'Supplier name', 'text', 1, 2, { required: true }),
+      field('name', 'Supplier name', 'text', 1, 1, { required: true }),
       phoneField('phone', 'Phone', 2, 3),
       field('email', 'Email', 'text', 2, 3, {
         validators: [Validators.email],
@@ -219,11 +218,7 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
       statusColumn,
     ),
     fields: [
-      field('employeeCode', 'Employee code', 'text', 1, 2, {
-        required: true,
-        validators: [Validators.maxLength(40)],
-      }),
-      field('name', 'Employee name', 'text', 1, 2, {
+      field('name', 'Employee name', 'text', 1, 1, {
         required: true,
         validators: [Validators.maxLength(200)],
       }),

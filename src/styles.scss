@@ -232,6 +232,25 @@ html.dark-theme .stock-alert.out-stock .alert-caption { color: var(--danger-text
 button:not(.mat-mdc-icon-button) {
 	border-radius: 10px !important;
 }
+button {
+	transition: box-shadow .18s ease;
+}
+button:not(:disabled):hover {
+	box-shadow: 0 0 .7rem color-mix(in srgb, var(--brand) 40%, transparent);
+}
+button:disabled,
+.mat-mdc-button-disabled {
+	cursor: not-allowed !important;
+	opacity: .55;
+	box-shadow: none !important;
+}
+button.mat-mdc-unelevated-button.mat-primary:disabled {
+	--mdc-filled-button-container-color: #98a2b3;
+	--mdc-filled-button-label-text-color: #fff;
+	background-color: #98a2b3 !important;
+	color: #fff !important;
+	opacity: 1;
+}
 .mat-mdc-button:not(.mat-mdc-icon-button) .mdc-button,
 .mat-mdc-unelevated-button .mdc-button,
 .mat-mdc-outlined-button .mdc-button,

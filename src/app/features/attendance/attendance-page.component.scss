@@ -2,55 +2,83 @@
   display: block;
 }
 
-.page-header,
-.section-heading,
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.2rem;
+}
+
+.page-header h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: clamp(1.55rem, 2vw, 2rem);
+  letter-spacing: -.045em;
+}
+
+.eyebrow {
+  margin: 0 0 .35rem;
+  color: var(--brand);
+  font-size: .67rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+}
+
+.page-subtitle {
+  margin: .38rem 0 0;
+  color: var(--text-secondary);
+  font-size: .88rem;
+}
+
+.panel h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.panel {
+  margin: 0 0 1rem;
+  padding: 1.15rem;
+  border: 1px solid var(--border);
+  border-radius: .95rem;
+  background: var(--surface);
+  box-shadow: 0 2px 6px #102d3608;
+}
+
 .today-panel,
+.section-heading,
 .actions {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
 }
 
-.page-header {
-  margin-bottom: 1.25rem;
+.actions {
+  justify-content: flex-end;
 }
 
-.page-header h1,
-.panel h2 {
-  margin: 0;
+.today-panel > div:first-child {
+  min-width: 0;
 }
 
-.eyebrow {
-  margin: 0 0 .25rem;
-  color: var(--brand, #147d72);
-  font-size: .75rem;
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-
-.page-subtitle,
+.today-panel p,
 .section-heading p,
-.panel > p,
-.today-panel p {
-  color: var(--text-muted, #6b7280);
-}
-
-.panel {
-  margin: 1rem 0;
-  padding: 1.25rem;
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 1rem;
-  background: var(--surface, #fff);
+.panel > p {
+  margin: .35rem 0 0;
+  color: var(--text-secondary);
+  font-size: .8rem;
+  line-height: 1.5;
 }
 
 .section-heading {
-  margin-bottom: 1rem;
+  margin-bottom: .9rem;
   flex-wrap: wrap;
 }
 
-.section-heading p {
-  margin: .25rem 0 0;
+.section-heading > div:first-child {
+  margin-right: auto;
 }
 
 .date-range,
@@ -58,36 +86,39 @@
 .working-days {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   gap: .75rem;
+}
+
+.date-range mat-form-field,
+.section-heading > mat-form-field {
+  width: 12rem;
 }
 
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   margin-top: 1rem;
 }
 
-label {
-  display: grid;
-  gap: .35rem;
-  color: var(--text, #263238);
-  font-size: .875rem;
-  font-weight: 600;
+.form-grid mat-form-field {
+  width: 100%;
 }
 
-input:not([type='checkbox']),
-select,
-textarea {
-  width: 100%;
-  min-height: 2.5rem;
-  padding: .55rem .65rem;
-  border: 1px solid var(--border, #d1d5db);
-  border-radius: .45rem;
-  background: var(--surface, #fff);
-  color: inherit;
-  font: inherit;
-  font-weight: 400;
+.form-actions,
+.panel-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  padding-top: .25rem;
+}
+
+.panel-actions {
+  margin-top: .75rem;
 }
 
 textarea {
@@ -98,16 +129,15 @@ textarea {
   grid-column: 1 / -1;
 }
 
-.inline,
-.working-days label {
-  display: flex;
-  align-items: center;
-  gap: .45rem;
-}
-
 .timezone-field {
+  display: block;
+  width: 100%;
   max-width: 24rem;
   margin: 1rem 0;
+}
+
+.panel > h2 + p {
+  margin-bottom: .8rem;
 }
 
 .working-days {
@@ -134,16 +164,18 @@ td {
 }
 
 th {
-  color: var(--text-muted, #6b7280);
-  font-size: .75rem;
-  letter-spacing: .04em;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .045em;
   text-transform: uppercase;
 }
 
 td small {
   display: block;
   margin-top: .2rem;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-secondary);
 }
 
 .status {
@@ -157,7 +189,7 @@ td small {
 
 .empty {
   padding: 1.5rem;
-  color: var(--text-muted, #6b7280);
+  color: var(--text-secondary);
   text-align: center;
 }
 
@@ -167,6 +199,10 @@ td small {
   .section-heading {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .panel {
+    padding: .85rem;
   }
 
   .form-grid {

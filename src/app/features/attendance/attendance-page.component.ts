@@ -3,7 +3,11 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { AuthService } from '../../core/auth/auth.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { AttendanceService } from './attendance.service';
@@ -21,7 +25,15 @@ type WorkforceMode = 'manage' | 'self';
 @Component({
   selector: 'app-attendance-page',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatCheckboxModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatSelectModule,
+  ],
   templateUrl: './attendance-page.component.html',
   styleUrl: './attendance-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +107,10 @@ export class AttendancePageComponent {
       this.loadPermissionRequests();
     }
   };
+
+  openNativePicker(input: HTMLInputElement): void {
+    input.showPicker();
+  }
 
   loadManagedAttendance = (): void => {
     this.api

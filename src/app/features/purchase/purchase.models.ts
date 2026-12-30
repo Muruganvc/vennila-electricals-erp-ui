@@ -21,6 +21,7 @@ export interface PurchaseInvoiceRequest {
 export interface PurchaseInvoice {
   id: number;
   invoiceNumber: string;
+  supplierInvoiceNumber: string;
   supplierName: string;
   invoiceDate: string;
   totalAmount: number;
