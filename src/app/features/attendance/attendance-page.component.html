@@ -1,0 +1,251 @@
+<header class="page-header">
+  <div>
+    <p class="eyebrow">PEOPLE &amp; TIME</p>
+    <h1>{{ title() }}</h1>
+    <p class="page-subtitle">
+      Track workdays and check-in/out, submit leave or permission-time requests, and review requests
+      according to your role.
+    </p>
+  </div>
+  <button mat-stroked-button type="button" (click)="load()">
+    <mat-icon>refresh</mat-icon> Refresh
+  </button>
+</header>
+
+@if (area() === 'attendance' && mode() === 'self') {
+  <section class="panel today-panel">
+    <div>
+      <p class="eyebrow">TODAY</p>
+      <h2>{{ todayAttendance()?.employeeName || 'Attendance' }}</h2>
+      <p>
+        {{ todayAttendance()?.workDate || today }} ·
+        <strong>{{ todayAttendance()?.status || 'Loading' }}</strong>
+      </p>
+      <p>
+        Check-in: {{ formatDateTime(todayAttendance()?.checkInAt || null) }} · Check-out:
+        {{ formatDateTime(todayAttendance()?.checkOutAt || null) }}
+      </p>
+    </div>
+    <div class="actions">
+      @if (!todayAttendance()?.checkInAt) {
+        <button mat-flat-button color="primary" type="button" (click)="recordCheck('in')">
+          <mat-icon>login</mat-icon> Check in
+        </button>
+      } @else if (!todayAttendance()?.checkOutAt) {
+        <button mat-flat-button color="primary" type="button" (click)="recordCheck('out')">
+          <mat-icon>logout</mat-icon> Check out
+        </button>
+      }
+    </div>
+  </section>
+  <section class="panel">
+    <div class="section-heading">
+      <div><h2>Attendance history</h2><p>Review your recorded workdays.</p></div>
+      <div class="date-range">
+        <label>From <input type="date" name="fromDate" [ngModel]="fromDate()" (ngModelChange)="fromDate.set($event)" /></label>
+        <label>To <input type="date" name="toDate" [ngModel]="toDate()" (ngModelChange)="toDate.set($event)" /></label>
+        <button mat-stroked-button type="button" (click)="loadMyAttendance()">Load history</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Note</th></tr></thead>
+        <tbody>
+          @for (row of history(); track row.workDate) {
+            <tr>
+              <td>{{ row.workDate }}</td><td><span class="status">{{ row.status }}</span></td>
+              <td>{{ formatDateTime(row.checkInAt) }}</td><td>{{ formatDateTime(row.checkOutAt) }}</td>
+              <td>{{ row.note || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td class="empty" colspan="5">{{ loading() ? 'Loading attendance…' : 'No attendance records for this range.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (area() === 'attendance' && mode() === 'manage') {
+  <section class="panel">
+    <div class="section-heading">
+      <div><h2>Daily attendance</h2><p>Review or manually update employee attendance.</p></div>
+      <label>Work date <input type="date" name="selectedDate" [ngModel]="selectedDate()" (ngModelChange)="selectedDate.set($event)" /></label>
+      <button mat-stroked-button type="button" (click)="loadManagedAttendance()">Load date</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employee</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Source</th><th>Note</th></tr></thead>
+        <tbody>
+          @for (row of attendance(); track row.employeeId) {
+            <tr>
+              <td><strong>{{ row.employeeName }}</strong><small>{{ row.employeeCode }}</small></td>
+              <td><span class="status">{{ row.status }}</span></td>
+              <td>{{ formatDateTime(row.checkInAt) }}</td><td>{{ formatDateTime(row.checkOutAt) }}</td>
+              <td>{{ row.source }}</td><td>{{ row.note || '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td class="empty" colspan="6">{{ loading() ? 'Loading attendance…' : 'No employee records found.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  @if (hasAttendanceMark()) {
+    <section class="panel">
+      <h2>Manual attendance entry</h2>
+      <p>Entered timestamps use the configured business timezone: {{ settings().timeZoneId }}.</p>
+      <form class="form-grid" (ngSubmit)="saveManualAttendance()">
+        <label>Employee
+          <select name="manualEmployeeId" required [(ngModel)]="manualEmployeeId">
+            <option [ngValue]="null">Select employee</option>
+            @for (item of employeeOptions(); track item.value) { <option [ngValue]="item.value">{{ item.label }}</option> }
+          </select>
+        </label>
+        <label>Status
+          <select name="manualStatus" [(ngModel)]="manualStatus">
+            <option>Present</option><option>Absent</option><option>Leave</option><option>Half day</option>
+          </select>
+        </label>
+        <label>Check-in <input type="datetime-local" name="manualCheckIn" [(ngModel)]="manualCheckIn" /></label>
+        <label>Check-out <input type="datetime-local" name="manualCheckOut" [(ngModel)]="manualCheckOut" /></label>
+        <label class="wide">Note <input name="manualNote" maxlength="1000" [(ngModel)]="manualNote" /></label>
+        <button mat-flat-button color="primary" type="submit">Save attendance</button>
+      </form>
+    </section>
+  }
+
+  @if (hasAttendanceSettings()) {
+    <section class="panel">
+      <h2>Work schedule and timezone</h2>
+      <p>Self-service attendance uses this timezone to determine the work date.</p>
+      <label class="timezone-field">Business timezone
+        <input
+          name="timeZoneId"
+          [(ngModel)]="timeZoneIdDraft"
+          placeholder="Asia/Kolkata"
+        />
+      </label>
+      <div class="working-days">
+        @for (day of days; track day) {
+          <label><input type="checkbox" [checked]="settings().workingDays.includes(day)" (change)="toggleWorkingDay(day, $any($event.target).checked)" /> {{ day }}</label>
+        }
+      </div>
+      <button mat-flat-button color="primary" type="button" (click)="saveSettings()">Save schedule</button>
+    </section>
+  }
+}
+
+@if (area() === 'leave' && mode() === 'self') {
+  <section class="panel">
+    <h2>Apply for leave</h2>
+    <form class="form-grid" (ngSubmit)="submitLeave()">
+      <label>Leave type
+        <select name="leaveTypeId" required [(ngModel)]="leaveTypeId">
+          <option [ngValue]="null">Select leave type</option>
+          @for (item of leaveTypes(); track item.value) { <option [ngValue]="item.value">{{ item.label }}</option> }
+        </select>
+      </label>
+      <label>From <input type="date" name="leaveStartDate" required [(ngModel)]="leaveStartDate" /></label>
+      <label>To <input type="date" name="leaveEndDate" required [(ngModel)]="leaveEndDate" /></label>
+      <label class="inline"><input type="checkbox" name="leaveHalfDay" [(ngModel)]="leaveHalfDay" /> Half-day leave</label>
+      @if (leaveHalfDay) {
+        <label>Half-day part
+          <select name="leaveHalfDayPart" [(ngModel)]="leaveHalfDayPart"><option>Morning</option><option>Afternoon</option></select>
+        </label>
+      }
+      <label class="wide">Reason <textarea name="leaveReason" rows="3" maxlength="1000" required [(ngModel)]="leaveReason"></textarea></label>
+      <button mat-flat-button color="primary" type="submit">Submit leave request</button>
+    </form>
+  </section>
+}
+
+@if (area() === 'leave') {
+  <section class="panel">
+    <h2>{{ mode() === 'manage' ? 'Requests for review' : 'My leave requests' }}</h2>
+    @if (mode() === 'manage' && canApproveLeave()) {
+      <label class="timezone-field">Review note (optional)
+        <input name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
+      </label>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employee</th><th>Leave type</th><th>Dates</th><th>Request</th><th>Status</th><th>Review</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (request of leaveRequests(); track request.id) {
+            <tr>
+              <td><strong>{{ request.employeeName }}</strong><small>{{ request.employeeCode }}</small></td>
+              <td>{{ request.leaveTypeName }}</td>
+              <td>{{ request.startDate }} – {{ request.endDate }}</td>
+              <td>{{ request.isHalfDay ? 'Half day · ' + request.halfDayPart : 'Full day(s)' }}<small>{{ request.reason }}</small></td>
+              <td><span class="status">{{ request.status }}</span></td>
+              <td>{{ request.reviewNote || '—' }}</td>
+              <td class="actions">
+                @if (mode() === 'manage' && canApproveLeave() && request.status === 'Pending') {
+                  <button mat-stroked-button type="button" (click)="decideLeave(request, 'Approve')">Approve</button>
+                  <button mat-stroked-button type="button" (click)="decideLeave(request, 'Reject')">Reject</button>
+                }
+                @if (mode() === 'self' && request.status === 'Pending') {
+                  <button mat-button type="button" (click)="cancelLeave(request)">Cancel</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td class="empty" colspan="7">{{ loading() ? 'Loading requests…' : 'No leave requests.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+@if (area() === 'permission-time' && mode() === 'self') {
+  <section class="panel">
+    <h2>Request permission time</h2>
+    <p>Times use the business timezone: {{ settings().timeZoneId }}.</p>
+    <form class="form-grid" (ngSubmit)="submitPermission()">
+      <label>Starts at <input type="datetime-local" name="permissionStartsAt" required [(ngModel)]="permissionStartsAt" /></label>
+      <label>Ends at <input type="datetime-local" name="permissionEndsAt" required [(ngModel)]="permissionEndsAt" /></label>
+      <label class="wide">Reason <textarea name="permissionReason" rows="3" maxlength="1000" required [(ngModel)]="permissionReason"></textarea></label>
+      <button mat-flat-button color="primary" type="submit">Submit permission request</button>
+    </form>
+  </section>
+}
+
+@if (area() === 'permission-time') {
+  <section class="panel">
+    <h2>{{ mode() === 'manage' ? 'Requests for review' : 'My permission-time requests' }}</h2>
+    @if (mode() === 'manage' && canApprovePermission()) {
+      <label class="timezone-field">Review note (optional)
+        <input name="decisionNote" maxlength="1000" [(ngModel)]="decisionNote" />
+      </label>
+    }
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Employee</th><th>Starts</th><th>Ends</th><th>Duration</th><th>Reason</th><th>Status</th><th>Review</th><th>Actions</th></tr></thead>
+        <tbody>
+          @for (request of permissionRequests(); track request.id) {
+            <tr>
+              <td><strong>{{ request.employeeName }}</strong><small>{{ request.employeeCode }}</small></td>
+              <td>{{ formatDateTime(request.startsAt) }}</td><td>{{ formatDateTime(request.endsAt) }}</td>
+              <td>{{ durationHours(request.startsAt, request.endsAt) }} h</td>
+              <td>{{ request.reason }}</td><td><span class="status">{{ request.status }}</span></td><td>{{ request.reviewNote || '—' }}</td>
+              <td class="actions">
+                @if (mode() === 'manage' && canApprovePermission() && request.status === 'Pending') {
+                  <button mat-stroked-button type="button" (click)="decidePermission(request, 'Approve')">Approve</button>
+                  <button mat-stroked-button type="button" (click)="decidePermission(request, 'Reject')">Reject</button>
+                }
+                @if (mode() === 'self' && request.status === 'Pending') {
+                  <button mat-button type="button" (click)="cancelPermission(request)">Cancel</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td class="empty" colspan="8">{{ loading() ? 'Loading requests…' : 'No permission-time requests.' }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}

@@ -59,7 +59,8 @@ export class MasterDataPageComponent {
     ...(this.auth.hasPermission(`${this.definition()?.permission}.update`)
       ? ['edit' as const]
       : []),
-    ...(this.auth.hasPermission(`${this.definition()?.permission}.delete`)
+    ...(this.definition()?.allowDelete !== false &&
+    this.auth.hasPermission(`${this.definition()?.permission}.delete`)
       ? ['delete' as const]
       : []),
   ]);
@@ -210,23 +211,36 @@ export class MasterDataPageComponent {
   };
 
   private loadDynamicOptions = (definition: MasterDefinition): void => {
-    if (
-      !definition.fields.some((item) => item.name === 'categoryId' || item.name === 'categoryIds')
-    )
-      return;
-    this.masterData
-      .options('lookups/categories')
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (options) =>
-          this.fields.set(
-            definition.fields.map((item) =>
-              item.name === 'categoryId' || item.name === 'categoryIds'
-                ? { ...item, options }
-                : item,
+    const categoryFields = definition.fields.some(
+      (item) => item.name === 'categoryId' || item.name === 'categoryIds',
+    );
+    if (categoryFields) {
+      this.masterData
+        .options('lookups/categories')
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (options) =>
+            this.fields.set(
+              definition.fields.map((item) =>
+                item.name === 'categoryId' || item.name === 'categoryIds'
+                  ? { ...item, options }
+                  : item,
+              ),
             ),
-          ),
-        error: () => this.notifications.error('Category options could not be loaded.'),
-      });
+          error: () => this.notifications.error('Category options could not be loaded.'),
+        });
+    }
+    if (definition.endpoint === 'employees') {
+      this.masterData
+        .options('lookups/employee-users', { employeeId: this.selected()?.['id'] })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (options) =>
+            this.fields.set(
+              definition.fields.map((item) => (item.name === 'userId' ? { ...item, options } : item)),
+            ),
+          error: () => this.notifications.error('Login account options could not be loaded.'),
+        });
+    }
   };
 }

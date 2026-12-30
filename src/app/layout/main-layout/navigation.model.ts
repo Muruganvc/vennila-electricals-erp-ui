@@ -286,6 +286,60 @@ export const NAVIGATION: readonly NavigationItem[] = [
     ],
   },
   {
+    label: 'Workforce',
+    icon: 'badge',
+    children: [
+      {
+        label: 'Employees',
+        icon: 'groups',
+        route: '/masters/employees',
+        permission: 'employees.read',
+      },
+      {
+        label: 'Leave types',
+        icon: 'event_available',
+        route: '/masters/leave-types',
+        permission: 'leave-types.read',
+      },
+      {
+        label: 'Attendance',
+        icon: 'fact_check',
+        route: '/attendance/manage',
+        permission: 'attendance.read',
+      },
+      {
+        label: 'My attendance',
+        icon: 'schedule',
+        route: '/attendance/self',
+        permission: 'attendance.self',
+      },
+      {
+        label: 'Leave requests',
+        icon: 'event_busy',
+        route: '/leave/manage',
+        permission: 'leave.read',
+      },
+      {
+        label: 'Apply for leave',
+        icon: 'event',
+        route: '/leave/self',
+        permission: 'leave.apply',
+      },
+      {
+        label: 'Permission time',
+        icon: 'timer',
+        route: '/permission-time/manage',
+        permission: 'permission-time.read',
+      },
+      {
+        label: 'Request permission time',
+        icon: 'more_time',
+        route: '/permission-time/self',
+        permission: 'permission-time.apply',
+      },
+    ],
+  },
+  {
     label: 'Administration',
     icon: 'admin_panel_settings',
     children: [

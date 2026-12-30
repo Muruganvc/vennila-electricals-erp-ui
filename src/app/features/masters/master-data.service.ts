@@ -36,7 +36,10 @@ export class MasterDataService {
   delete = (endpoint: string, id: number): Observable<void> => {
     return this.api.delete<void>(`${endpoint}/${id}`);
   };
-  options = (endpoint: string): Observable<readonly DynamicFormOption[]> => {
-    return this.api.get<readonly DynamicFormOption[]>(endpoint);
+  options = (
+    endpoint: string,
+    params?: Record<string, string | number | boolean | null | undefined>,
+  ): Observable<readonly DynamicFormOption[]> => {
+    return this.api.get<readonly DynamicFormOption[]>(endpoint, params);
   };
 }

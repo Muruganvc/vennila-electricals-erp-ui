@@ -203,4 +203,66 @@ export const MASTER_DEFINITIONS: Readonly<Record<string, MasterDefinition>> = {
       activeField,
     ],
   },
+  employees: {
+    title: 'Employees',
+    singular: 'Employee',
+    endpoint: 'employees',
+    permission: 'employees',
+    allowDelete: false,
+    columns: columns(
+      { key: 'employeeCode', label: 'Employee code', sortable: true, filterable: true },
+      { key: 'name', label: 'Employee', sortable: true, filterable: true },
+      { key: 'department', label: 'Department', sortable: true, filterable: true },
+      { key: 'designation', label: 'Designation' },
+      { key: 'email', label: 'Email' },
+      { key: 'userId', label: 'Login user ID', type: 'number' },
+      statusColumn,
+    ),
+    fields: [
+      field('employeeCode', 'Employee code', 'text', 1, 2, {
+        required: true,
+        validators: [Validators.maxLength(40)],
+      }),
+      field('name', 'Employee name', 'text', 1, 2, {
+        required: true,
+        validators: [Validators.maxLength(200)],
+      }),
+      field('department', 'Department', 'text', 2, 2, { validators: [Validators.maxLength(120)] }),
+      field('designation', 'Designation', 'text', 2, 2, { validators: [Validators.maxLength(120)] }),
+      field('email', 'Email', 'text', 3, 2, {
+        validators: [Validators.email, Validators.maxLength(320)],
+      }),
+      phoneField('phone', 'Phone', 3, 2),
+      field('userId', 'Linked login account (optional)', 'autocomplete', 4, 2, {
+        searchable: true,
+        validators: [selectedNumericOptionValidator],
+        validationMessages: { selectionRequired: 'Select an account from the list.' },
+      }),
+      field('joinedOn', 'Joining date', 'date', 4, 2),
+      { ...activeField, row: 5 },
+    ],
+  },
+  'leave-types': {
+    title: 'Leave types',
+    singular: 'Leave type',
+    endpoint: 'leave-types',
+    permission: 'leave-types',
+    allowDelete: false,
+    columns: columns(
+      { key: 'code', label: 'Code', sortable: true, filterable: true },
+      { key: 'name', label: 'Leave type', sortable: true, filterable: true },
+      statusColumn,
+    ),
+    fields: [
+      field('code', 'Code', 'text', 1, 2, {
+        required: true,
+        validators: [Validators.maxLength(40)],
+      }),
+      field('name', 'Leave type name', 'text', 1, 2, {
+        required: true,
+        validators: [Validators.maxLength(100)],
+      }),
+      { ...activeField, row: 2 },
+    ],
+  },
 };

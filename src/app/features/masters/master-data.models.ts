@@ -8,6 +8,7 @@ export interface MasterDefinition {
   singular: string;
   endpoint: string;
   permission: string;
+  allowDelete?: boolean;
   columns: readonly DynamicTableColumn<MasterRecord>[];
   fields: readonly DynamicFormField[];
 }

@@ -57,6 +57,62 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'attendance/manage',
+        data: { permission: 'attendance.read', workforceArea: 'attendance', workforceMode: 'manage' },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
+        path: 'attendance/self',
+        data: { permission: 'attendance.self', workforceArea: 'attendance', workforceMode: 'self' },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
+        path: 'leave/manage',
+        data: { permission: 'leave.read', workforceArea: 'leave', workforceMode: 'manage' },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
+        path: 'leave/self',
+        data: { permission: 'leave.apply', workforceArea: 'leave', workforceMode: 'self' },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
+        path: 'permission-time/manage',
+        data: {
+          permission: 'permission-time.read',
+          workforceArea: 'permission-time',
+          workforceMode: 'manage',
+        },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
+        path: 'permission-time/self',
+        data: {
+          permission: 'permission-time.apply',
+          workforceArea: 'permission-time',
+          workforceMode: 'self',
+        },
+        loadComponent: () =>
+          import('./features/attendance/attendance-page.component').then(
+            (module) => module.AttendancePageComponent,
+          ),
+      },
+      {
         path: 'inventory/:feature',
         canActivate: [featurePermissionGuard],
         loadComponent: () =>
