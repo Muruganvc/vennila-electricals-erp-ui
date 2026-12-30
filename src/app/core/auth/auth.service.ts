@@ -5,8 +5,10 @@ import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError
 import { ApiService } from '../services/api.service';
 import { AuthSession, AuthUser, LoginRequest } from './auth.models';
 import { environment } from '../../../environments/environment';
+import { ConfirmationService } from '../../shared/services/confirmation.service';
 
 const INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
+const INACTIVITY_TIMEOUT_MINUTES = Math.ceil(INACTIVITY_TIMEOUT_MS / 60_000);
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -14,6 +16,7 @@ export class AuthService {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly confirmation = inject(ConfirmationService);
   private readonly accessTokenState = signal<string | null>(null);
   private readonly userState = signal<AuthUser | null>(null);
   private readonly demoSessionState = signal(false);
@@ -23,6 +26,7 @@ export class AuthService {
   private sessionDurationTimer?: number;
   private lastActivityAt = 0;
   private sessionStartedAt = 0;
+  private inactivityPromptOpen = false;
 
   readonly user = this.userState.asReadonly();
   readonly isAuthenticated = computed(() => this.accessTokenState() !== null);
@@ -199,6 +203,7 @@ export class AuthService {
   };
 
   clearSession = (): void => {
+    this.inactivityPromptOpen = false;
     this.clearInactivityTimer();
     this.clearSessionDurationTimer();
     this.accessTokenState.set(null);
@@ -221,7 +226,7 @@ export class AuthService {
   };
 
   private handleActivity = (): void => {
-    if (!this.isAuthenticated()) return;
+    if (!this.isAuthenticated() || this.inactivityPromptOpen) return;
     if (Date.now() - this.lastActivityAt >= INACTIVITY_TIMEOUT_MS) {
       this.expireInactiveSession();
       return;
@@ -283,9 +288,27 @@ export class AuthService {
   };
 
   private expireInactiveSession = (): void => {
-    if (!this.isAuthenticated()) return;
-    this.logout().subscribe();
-    this.clearSession();
-    void this.router.navigateByUrl('/');
+    if (!this.isAuthenticated() || this.inactivityPromptOpen) return;
+    this.clearInactivityTimer();
+    this.inactivityPromptOpen = true;
+    const sessionStartedAt = this.sessionStartedAt;
+    this.confirmation
+      .confirm({
+        title: 'Session timeout',
+        message: `You have been inactive for ${INACTIVITY_TIMEOUT_MINUTES} minute${INACTIVITY_TIMEOUT_MINUTES === 1 ? '' : 's'}. Do you want to log out?`,
+        confirmLabel: 'Log out',
+        cancelLabel: 'Stay signed in',
+      })
+      .pipe(finalize(() => (this.inactivityPromptOpen = false)))
+      .subscribe((shouldLogout) => {
+        if (!this.isAuthenticated() || sessionStartedAt !== this.sessionStartedAt) return;
+        if (shouldLogout) {
+          this.logout().subscribe();
+          this.clearSession();
+          void this.router.navigateByUrl('/');
+          return;
+        }
+        this.resetInactivityTimer();
+      });
   };
 }
