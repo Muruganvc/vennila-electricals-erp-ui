@@ -145,6 +145,10 @@ html, body { width: 100%; min-width: 320px; min-height: 100%; margin: 0; }
 body { color: var(--text-primary); background: var(--page-bg); }
 html.dark-theme body { color: var(--text-primary); background: var(--page-bg); }
 button, input, select, textarea { font: inherit; }
+input[type='number'] { appearance: textfield; -moz-appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.mat-mdc-form-field { align-self: start; }
 a, button { -webkit-tap-highlight-color: transparent; }
 html.dark-theme .mat-mdc-menu-panel,
 html.dark-theme .mat-mdc-dialog-surface,

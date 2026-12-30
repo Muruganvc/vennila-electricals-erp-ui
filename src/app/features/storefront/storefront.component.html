@@ -182,8 +182,10 @@
             id="customer-phone"
             name="customerPhone"
             type="tel"
+            phoneDigitsOnly
             inputmode="numeric"
-            [(ngModel)]="customerPhone"
+            [ngModel]="customerPhone"
+            (ngModelChange)="customerPhoneChanged($event)"
             required
             maxlength="10"
             pattern="[0-9]{10}"

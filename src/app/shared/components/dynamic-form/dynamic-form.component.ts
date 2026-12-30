@@ -23,7 +23,9 @@ import { MatInputModule } from '@angular/material/input';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatRadioModule } from '@angular/material/radio';
 import { MatSelectModule } from '@angular/material/select';
+import { PhoneDigitsOnlyDirective } from '../../directives/phone-digits-only.directive';
 import { DynamicFormField, DynamicFormOption, DynamicFormRow } from './dynamic-form.models';
+import { sanitizePhoneNumber } from '../../utils/phone-number';
 
 @Component({
   selector: 'app-dynamic-form',
@@ -40,6 +42,7 @@ import { DynamicFormField, DynamicFormOption, DynamicFormRow } from './dynamic-f
     MatNativeDateModule,
     MatRadioModule,
     MatSelectModule,
+    PhoneDigitsOnlyDirective,
   ],
   templateUrl: './dynamic-form.component.html',
   styleUrl: './dynamic-form.component.scss',
@@ -186,6 +189,14 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const file = (event.target as HTMLInputElement).files?.item(0) ?? null;
     this.form.controls[fieldName].setValue(file);
     this.form.controls[fieldName].markAsTouched();
+  };
+
+  sanitizePhoneInput = (event: Event, fieldName: string): void => {
+    const input = event.target as HTMLInputElement;
+    const phone = sanitizePhoneNumber(input.value);
+    if (input.value === phone) return;
+    input.value = phone;
+    this.form.controls[fieldName].setValue(phone);
   };
 
   submit = (): void => {

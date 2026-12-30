@@ -142,6 +142,8 @@
                     [attr.maxlength]="field.type === 'tel' ? 10 : null"
                     [attr.inputmode]="field.type === 'tel' ? 'numeric' : null"
                     [attr.pattern]="field.type === 'tel' ? '[0-9]{10}' : null"
+                    [phoneDigitsOnly]="field.type === 'tel'"
+                    (input)="field.type === 'tel' && sanitizePhoneInput($event, field.name)"
                   />
                 }
                 @if (errorMessage(field)) {

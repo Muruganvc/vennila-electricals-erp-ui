@@ -42,13 +42,14 @@ import {
 import { ExportService } from '../../shared/services/export.service';
 import { formatUiDate } from '../../shared/utils/date-format';
 import { CommerceQueryService } from '../commerce/commerce-query.service';
+import { PhoneDigitsOnlyDirective } from '../../shared/directives/phone-digits-only.directive';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import {
   ThermalReceiptPrintService,
   ThermalSalesReceipt,
 } from '../../shared/services/thermal-receipt-print.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
-import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
+import { isTenDigitPhoneNumber, sanitizePhoneNumber } from '../../shared/utils/phone-number';
 import { selectedNumericOptionValidator } from '../../shared/utils/form-validators';
 import {
   InvoicePaymentHistory,
@@ -99,6 +100,17 @@ function parseManualQuantity(value: number | string): { quantity: number; unit: 
   if (!match) return null;
   const quantity = Number(match[1]);
   return Number.isFinite(quantity) ? { quantity, unit: match[2]?.trim() ?? '' } : null;
+}
+function normalizeProductSearch(value: string): string {
+  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+}
+function matchesProductSearch(search: string, value: string): boolean {
+  let searchIndex = 0;
+  for (const character of normalizeProductSearch(value)) {
+    if (character === search[searchIndex]) searchIndex += 1;
+    if (searchIndex === search.length) return true;
+  }
+  return false;
 }
 interface CommerceRecord extends Record<string, unknown> {
   id: number;
@@ -174,6 +186,7 @@ const SALES_LABELS: Record<string, string> = {
     DynamicFormComponent,
     DynamicTableComponent,
     FormsModule,
+    PhoneDigitsOnlyDirective,
     MatAutocompleteModule,
     MatButtonModule,
     MatCheckboxModule,
@@ -232,11 +245,11 @@ export class CommercePageComponent {
   readonly productSearch = signal<string | ProductOption>('');
   readonly filteredProductOptions = computed(() => {
     const query = this.productSearch();
-    const search = (typeof query === 'string' ? query : '').trim().toLocaleLowerCase();
+    const search = normalizeProductSearch(typeof query === 'string' ? query.trim() : '');
     if (!search) return this.productOptions();
     return this.productOptions().filter((product) =>
       [product.label, product.brandName, product.companyName, product.barcode].some(
-        (value) => value?.toLocaleLowerCase().includes(search) ?? false,
+        (value) => typeof value === 'string' && matchesProductSearch(search, value),
       ),
     );
   });
@@ -246,6 +259,12 @@ export class CommercePageComponent {
   readonly header = signal<Record<string, unknown> | null>(null);
   readonly lines = signal<readonly DraftLine[]>([]);
   readonly draftProductId = signal<number | ''>('');
+  readonly selectedProductOption = computed(() => {
+    const productId = this.draftProductId();
+    return typeof productId === 'number'
+      ? this.productOptions().find((product) => Number(product.value) === productId)
+      : undefined;
+  });
   readonly draftQuantity = signal<number | string>('');
   readonly draftRate = signal<number | ''>('');
   readonly draftDiscount = signal<number | ''>('');
@@ -329,6 +348,9 @@ export class CommercePageComponent {
     const phone = this.customerPhone().trim();
     return phone.length > 0 && !isTenDigitPhoneNumber(phone);
   });
+  customerPhoneChanged = (value: string): void => {
+    this.customerPhone.set(sanitizePhoneNumber(value));
+  };
   readonly customerEmail = signal('');
   readonly customerAddress = signal('');
   readonly rowActions = computed<readonly RowAction[]>(() => {

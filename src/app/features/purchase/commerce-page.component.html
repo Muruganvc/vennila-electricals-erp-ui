@@ -150,11 +150,12 @@
             ><input
               matInput
               type="tel"
+              phoneDigitsOnly
               inputmode="numeric"
               autocomplete="tel-national"
               placeholder="10-digit phone number"
               [ngModel]="customerPhone()"
-              (ngModelChange)="customerPhone.set($event)"
+              (ngModelChange)="customerPhoneChanged($event)"
               maxlength="10"
               pattern="[0-9]{10}"
             />
@@ -194,6 +195,17 @@
             <p>Review quantities and amounts before posting.</p>
           </div>
         </div>
+        @if (selectedProductOption(); as product) {
+          @if (product.currentStock !== undefined) {
+            <span
+              class="selected-product-stock-summary"
+              [class.stock-available]="product.currentStock > 0"
+              [class.stock-unavailable]="product.currentStock <= 0"
+            >
+              Available quantity: {{ product.currentStock }}
+            </span>
+          }
+        }
         @if (isSales() && !isReturn()) {
           <mat-checkbox
             [checked]="useCatalogProduct()"
@@ -236,14 +248,13 @@
               (ngModelChange)="productSearchChanged($event)"
               [matAutocomplete]="productAuto"
             />
-            <mat-autocomplete #productAuto="matAutocomplete" [displayWith]="displayProduct">
+            <mat-autocomplete
+              #productAuto="matAutocomplete"
+              [displayWith]="displayProduct"
+              autoActiveFirstOption
+            >
               @for (product of filteredProductOptions(); track product.value) {
-                <mat-option [value]="product"
-                  >{{ productDisplayLabel(product) }}
-                  @if (product.currentStock !== undefined) {
-                    · Available {{ product.currentStock }}
-                  }
-                </mat-option>
+                <mat-option [value]="product">{{ productDisplayLabel(product) }}</mat-option>
               }
             </mat-autocomplete>
           </mat-form-field>

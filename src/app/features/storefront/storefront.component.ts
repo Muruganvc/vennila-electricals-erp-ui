@@ -7,7 +7,8 @@ import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { GuestOrderService } from '../commerce/guest-order.service';
 import { GuestOrderReceipt, StorefrontProduct } from '../commerce/guest-order.models';
-import { isTenDigitPhoneNumber } from '../../shared/utils/phone-number';
+import { isTenDigitPhoneNumber, sanitizePhoneNumber } from '../../shared/utils/phone-number';
+import { PhoneDigitsOnlyDirective } from '../../shared/directives/phone-digits-only.directive';
 
 interface CartItem {
   product: StorefrontProduct;
@@ -17,7 +18,7 @@ interface CartItem {
 @Component({
   selector: 'app-storefront',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatIconModule, RouterLink],
+  imports: [FormsModule, MatButtonModule, MatIconModule, PhoneDigitsOnlyDirective, RouterLink],
   templateUrl: './storefront.component.html',
   styleUrl: './storefront.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -61,6 +62,10 @@ export class StorefrontComponent {
 
   setSearchText = (event: Event): void => {
     this.searchText.set((event.target as HTMLInputElement).value);
+  };
+
+  customerPhoneChanged = (value: string): void => {
+    this.customerPhone = sanitizePhoneNumber(value);
   };
 
   loadMore = (): void => {
