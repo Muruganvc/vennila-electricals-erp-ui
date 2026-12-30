@@ -4,8 +4,7 @@
     <h1>{{ pageTitle() }}</h1>
     <p class="page-subtitle">
       @if (feature() === 'roles') {
-        Super Admin has full access. Configure Admin and User permissions here; their menus show
-        only the modules granted to their role.
+        Super Admin has full access; Admin and User see only the modules enabled for their role.
       } @else {
         Manage roles, permissions, and application settings.
       }
