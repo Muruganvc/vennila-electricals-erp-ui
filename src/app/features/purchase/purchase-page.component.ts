@@ -897,7 +897,7 @@ export class CommercePageComponent {
   private printCustomerReceipt = (invoice: InvoiceDetail, printWindow: Window | null): void => {
     if (!printWindow) return;
     const items = (invoice.lines ?? []).map((line) => ({
-      name: this.invoiceLineDisplayName(line),
+      name: this.invoiceLineDisplayName(line, false),
       quantity: line.quantity,
       quantityUnit: line.quantityUnit,
       unitPrice: line.rate ?? line.sellingPrice ?? 0,
@@ -942,7 +942,7 @@ export class CommercePageComponent {
     this.receiptPrinter.print(printWindow, this.companyProfile.profile(), receipt);
   };
 
-  private invoiceLineDisplayName = (line: InvoiceLineDetail): string => {
+  private invoiceLineDisplayName = (line: InvoiceLineDetail, includeCompany = true): string => {
     const product =
       line.productId == null
         ? undefined
@@ -951,7 +951,9 @@ export class CommercePageComponent {
     const companyName = line.companyName?.trim() || product?.companyName?.trim();
     const suffix = [
       brandName,
-      companyName && companyName.toLocaleLowerCase() !== brandName?.toLocaleLowerCase()
+      includeCompany &&
+      companyName &&
+      companyName.toLocaleLowerCase() !== brandName?.toLocaleLowerCase()
         ? companyName
         : '',
     ]
