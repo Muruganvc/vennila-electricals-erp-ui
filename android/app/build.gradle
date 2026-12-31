@@ -6,10 +6,31 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def releaseSigningValues = [
+    storeFile: System.getenv('ANDROID_KEYSTORE_PATH'),
+    storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('ANDROID_KEY_PASSWORD')
+]
+def hasAnyReleaseSigningValue = releaseSigningValues.values().any { value -> value?.trim() }
+def hasCompleteReleaseSigning = releaseSigningValues.values().every { value -> value?.trim() }
+if (hasAnyReleaseSigningValue && !hasCompleteReleaseSigning) {
+    throw new GradleException('Set all four ANDROID_KEYSTORE_* / ANDROID_KEY_* environment variables to sign a release.')
+}
 
 android {
     namespace = "com.inventra.erp"
     compileSdk = rootProject.ext.compileSdkVersion
+    signingConfigs {
+        release {
+            if (hasCompleteReleaseSigning) {
+                storeFile file(releaseSigningValues.storeFile)
+                storePassword releaseSigningValues.storePassword
+                keyAlias releaseSigningValues.keyAlias
+                keyPassword releaseSigningValues.keyPassword
+            }
+        }
+    }
     defaultConfig {
         applicationId "com.inventra.erp"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -25,8 +46,27 @@ android {
     buildTypes {
         release {
             minifyEnabled true
+            if (hasCompleteReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+}
+
+def verifyReleaseSigning = tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (!hasCompleteReleaseSigning) {
+            throw new GradleException('Release APK/AAB requires a signing key. Set ANDROID_KEYSTORE_PATH, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD.')
+        }
+        if (!file(releaseSigningValues.storeFile).isFile()) {
+            throw new GradleException("ANDROID_KEYSTORE_PATH does not point to a file: ${releaseSigningValues.storeFile}")
+        }
+    }
+}
+tasks.configureEach {
+    if (name == 'packageRelease' || name == 'bundleRelease') {
+        dependsOn verifyReleaseSigning
     }
 }
 
