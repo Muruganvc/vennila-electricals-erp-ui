@@ -97,6 +97,7 @@ export class DashboardComponent {
   readonly chartOptions: ChartOptions<'line'> = {
     responsive: true,
     maintainAspectRatio: false,
+    animation: false,
     plugins: {
       legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 7, padding: 18 } },
     },
