@@ -17,7 +17,10 @@
           mat-stroked-button
           href="/downloads/inventra-erp-android.apk"
           download="inventra-erp-android.apk"
-          ><mat-icon>android</mat-icon>Download APK v{{ appVersion }}</a
+          class="apk-download-link"
+          aria-label="Download Android APK version {{ appVersion }}"
+          ><mat-icon>android</mat-icon>APK
+          <span class="apk-version">v{{ appVersion }}</span></a
         >
       }
       <a mat-flat-button color="primary" routerLink="/login"

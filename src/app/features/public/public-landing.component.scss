@@ -10,6 +10,7 @@
 nav { display: flex; align-items: center; gap: .85rem; }
 nav > a { color: #5f544b; font-size: .82rem; text-decoration: none; }
 nav > a.mat-mdc-outlined-button, nav > a.mat-mdc-unelevated-button { color: inherit; }
+.apk-version { display: inline-flex; align-items: center; padding: .12rem .38rem; border-radius: .4rem; background: #e8f7ef; color: #174b37; font-size: .7rem; font-weight: 700; line-height: 1.4; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .9fr); gap: 3rem; align-items: center; max-width: 72rem; margin: 0 auto; padding: 4.5rem 1.5rem 5.5rem; }
 .eyebrow { margin: 0 0 .55rem; color: #b85f3d; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
 h1 { max-width: 44rem; margin: 0; font-size: clamp(2.2rem, 5vw, 4.2rem); line-height: 1.02; letter-spacing: -.055em; }
