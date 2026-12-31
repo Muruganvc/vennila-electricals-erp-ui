@@ -1,5 +1,8 @@
+import { environment as releaseEnvironment } from './environment.production';
+
 export const environment = {
   production: false,
+  appVersion: releaseEnvironment.appVersion,
   apiBaseUrl: 'https://localhost:7253/api',
   companyName: 'Vennila Electricals and Rewing Works',
   publicSite: {

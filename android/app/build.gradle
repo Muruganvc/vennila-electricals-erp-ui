@@ -6,6 +6,26 @@ def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
 def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+def versionSource = file('../../src/environments/environment.production.ts')
+if (!versionSource.isFile()) {
+    throw new GradleException("Application version source was not found: ${versionSource}")
+}
+def versionMatcher = versionSource.getText('UTF-8') =~ /appVersion:\s*'(\d+)\.(\d+)\.(\d+)'/
+if (!versionMatcher.find()) {
+    throw new GradleException('Set appVersion to a semantic version (major.minor.patch) in src/environments/environment.production.ts.')
+}
+def versionMajor = versionMatcher.group(1).toInteger()
+def versionMinor = versionMatcher.group(2).toInteger()
+def versionPatch = versionMatcher.group(3).toInteger()
+if (versionMinor > 99 || versionPatch > 99) {
+    throw new GradleException('Android versionCode mapping requires minor and patch versions below 100.')
+}
+def appVersion = "${versionMajor}.${versionMinor}.${versionPatch}"
+def calculatedVersionCode = versionMajor * 10000L + versionMinor * 100L + versionPatch
+if (calculatedVersionCode > 2100000000L) {
+    throw new GradleException('The generated Android versionCode exceeds Android maximum value.')
+}
+def appVersionCode = calculatedVersionCode as int
 def releaseSigningValues = [
     storeFile: System.getenv('ANDROID_KEYSTORE_PATH'),
     storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
@@ -34,8 +54,8 @@ android {
     defaultConfig {
         applicationId "com.inventra.erp"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode appVersionCode
+        versionName appVersion
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

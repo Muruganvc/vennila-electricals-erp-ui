@@ -24,6 +24,7 @@ import { NotificationService } from '../../core/services/notification.service';
 import { CompanyProfileService } from '../../core/services/company-profile.service';
 import { PwaInstallService } from '../../core/services/pwa-install.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { environment } from '../../../environments/environment';
 import { GuestOrderService } from '../../features/commerce/guest-order.service';
 import { NavigationItem, NAVIGATION } from './navigation.model';
 
@@ -72,6 +73,7 @@ export class MainLayoutComponent {
     return provider ? `${info.databaseName} (${provider})` : info.databaseName;
   });
   readonly year = new Date().getFullYear();
+  readonly appVersion = environment.appVersion;
   readonly companyProfile = inject(CompanyProfileService);
   readonly pwaInstall = inject(PwaInstallService);
   readonly theme = inject(ThemeService);

@@ -15,6 +15,7 @@ import { environment } from '../../../environments/environment';
 })
 export class PublicLandingComponent {
   readonly isNativeApp = Capacitor.isNativePlatform();
+  readonly appVersion = environment.appVersion;
   readonly companyName = environment.companyName;
   readonly address = environment.publicSite.address;
   readonly phone = environment.publicSite.phone;
