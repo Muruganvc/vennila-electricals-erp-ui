@@ -10,10 +10,17 @@ import {
   input,
   output,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormRecord, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroupDirective,
+  FormRecord,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -86,13 +93,22 @@ export class DynamicFormComponent implements OnChanges, OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private previousValues: Record<string, unknown> = {};
+  private previousInitialValue: Record<string, unknown> | null = null;
+  @ViewChild(FormGroupDirective) private formDirective?: FormGroupDirective;
 
   ngOnChanges(changes: SimpleChanges): void {
+    const initialValueChanged =
+      changes['initialValue'] &&
+      this.previousInitialValue !== null &&
+      !this.valuesEqual(this.previousInitialValue, this.initialValue());
+    this.previousInitialValue = this.initialValue();
+
     if (changes['fields'] || changes['readonlyMode']) {
       this.syncFormControls();
       this.syncConditionalFields();
       this.previousValues = this.form.getRawValue();
     }
+    if (initialValueChanged) this.resetForm();
     if (changes['resetRequest'] && !changes['resetRequest'].firstChange) {
       this.resetForm();
     }
@@ -219,16 +235,7 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   };
 
   cancel = (): void => {
-    this.form.reset(this.initialValue(), { emitEvent: false });
-    this.form.markAsPristine();
-    this.form.markAsUntouched();
-    for (const control of Object.values(this.form.controls)) {
-      control.markAsPristine();
-      control.markAsUntouched();
-      control.setErrors(null);
-    }
-    this.values.set(this.form.getRawValue());
-    this.previousValues = this.form.getRawValue();
+    this.resetForm();
     this.cancelled.emit();
   };
 
@@ -250,6 +257,37 @@ export class DynamicFormComponent implements OnChanges, OnInit {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  };
+
+  private valuesEqual = (left: unknown, right: unknown): boolean => {
+    if (Object.is(left, right)) return true;
+    if (left instanceof Date && right instanceof Date)
+      return left.getTime() === right.getTime();
+    if (Array.isArray(left) && Array.isArray(right))
+      return (
+        left.length === right.length &&
+        left.every((value, index) => this.valuesEqual(value, right[index]))
+      );
+    if (
+      left !== null &&
+      right !== null &&
+      typeof left === 'object' &&
+      typeof right === 'object'
+    ) {
+      const leftRecord = left as Record<string, unknown>;
+      const rightRecord = right as Record<string, unknown>;
+      const leftKeys = Object.keys(leftRecord);
+      const rightKeys = Object.keys(rightRecord);
+      return (
+        leftKeys.length === rightKeys.length &&
+        leftKeys.every(
+          (key) =>
+            Object.prototype.hasOwnProperty.call(rightRecord, key) &&
+            this.valuesEqual(leftRecord[key], rightRecord[key]),
+        )
+      );
+    }
+    return false;
   };
 
   private syncFormControls = (): void => {
@@ -303,13 +341,19 @@ export class DynamicFormComponent implements OnChanges, OnInit {
   };
 
   private resetForm = (): void => {
+    const resetValue: Record<string, unknown> = {};
+    for (const field of this.fields()) {
+      const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
+      resetValue[field.name] =
+        field.type === 'date' ? this.parseDateValue(initialValue) : initialValue;
+    }
+
+    if (this.formDirective) this.formDirective.resetForm(resetValue, { emitEvent: false });
+    else this.form.reset(resetValue, { emitEvent: false });
+
     for (const field of this.fields()) {
       const control = this.form.controls[field.name];
       if (!control) continue;
-      const initialValue = this.initialValue()[field.name] ?? field.defaultValue ?? null;
-      control.reset(field.type === 'date' ? this.parseDateValue(initialValue) : initialValue, {
-        emitEvent: false,
-      });
       if (field.disabled || this.readonlyMode()) control.disable({ emitEvent: false });
       else control.enable({ emitEvent: false });
     }

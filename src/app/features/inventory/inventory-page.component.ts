@@ -85,6 +85,10 @@ export class InventoryPageComponent {
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       this.feature.set(params.get('feature') ?? 'current-stock');
+      this.formResetRequest.update((value) => value + 1);
+      this.selectedProductStock.set(null);
+      this.loadedStockProductId = null;
+      this.loadingSelectedStock.set(false);
       this.records.set([]);
       this.configurePage();
       if (!this.isAction()) this.load({ page: 1, pageSize: 25 });
