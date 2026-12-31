@@ -60,4 +60,16 @@ describe('DynamicTableComponent server-side search', () => {
     expect(queries).toEqual(['cable']);
     fixture.destroy();
   });
+
+  it('treats a missing rows input as an empty list', () => {
+    TestBed.configureTestingModule({ imports: [DynamicTableComponent] });
+    const fixture = TestBed.createComponent(DynamicTableComponent);
+    fixture.componentRef.setInput('columns', []);
+    fixture.componentRef.setInput('rows', undefined);
+
+    expect(fixture.componentInstance.rows()).toEqual([]);
+    expect(fixture.componentInstance.displayRows()).toEqual([]);
+    expect(fixture.componentInstance.total()).toBe(0);
+    fixture.destroy();
+  });
 });

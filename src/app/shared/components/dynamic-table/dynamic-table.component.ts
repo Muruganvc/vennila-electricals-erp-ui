@@ -44,7 +44,9 @@ const NUMBER_FORMATTER = new Intl.NumberFormat('en-IN');
 })
 export class DynamicTableComponent<T extends object> implements OnInit {
   readonly columns = input.required<readonly DynamicTableColumn<T>[]>();
-  readonly rows = input<readonly T[]>([]);
+  readonly rows = input<readonly T[], readonly T[] | null | undefined>([], {
+    transform: (rows) => rows ?? [],
+  });
   readonly loading = input(false);
   readonly error = input<string | null>(null);
   readonly totalCount = input<number>();
