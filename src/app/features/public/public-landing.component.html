@@ -12,6 +12,14 @@
       <a href="#areas" (click)="scrollToSection($event, 'areas')">Service areas</a>
       <a href="#contact" (click)="scrollToSection($event, 'contact')">Contact</a>
       <a mat-stroked-button routerLink="/shop"><mat-icon>storefront</mat-icon>Browse products</a>
+      @if (!isNativeApp) {
+        <a
+          mat-stroked-button
+          href="/downloads/inventra-erp-android.apk"
+          download="inventra-erp-android.apk"
+          ><mat-icon>android</mat-icon>Download APK</a
+        >
+      }
       <a mat-flat-button color="primary" routerLink="/login"
         ><mat-icon>login</mat-icon>Staff login</a
       >
@@ -35,6 +43,14 @@
           >Get in touch</a
         >
         <a mat-stroked-button routerLink="/shop">Browse products</a>
+        @if (!isNativeApp) {
+          <a
+            mat-stroked-button
+            href="/downloads/inventra-erp-android.apk"
+            download="inventra-erp-android.apk"
+            ><mat-icon>android</mat-icon>Download Android app</a
+          >
+        }
       </div>
       <div class="hero-trust">
         <span><mat-icon>verified</mat-icon>Trusted local support</span>

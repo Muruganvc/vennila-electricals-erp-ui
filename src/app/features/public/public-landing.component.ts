@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
@@ -13,6 +14,7 @@ import { environment } from '../../../environments/environment';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PublicLandingComponent {
+  readonly isNativeApp = Capacitor.isNativePlatform();
   readonly companyName = environment.companyName;
   readonly address = environment.publicSite.address;
   readonly phone = environment.publicSite.phone;
