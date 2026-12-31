@@ -6,14 +6,29 @@ export class NotificationService {
   private readonly snackBar = inject(MatSnackBar);
 
   success = (message: string): void => {
-    this.snackBar.open(message, 'Dismiss', { duration: 3200, panelClass: ['snackbar-success'] });
+    this.snackBar.open(message, 'Dismiss', {
+      duration: 3200,
+      horizontalPosition: 'end',
+      verticalPosition: 'top',
+      panelClass: ['snackbar-success'],
+    });
   };
 
   error = (message: string): void => {
-    this.snackBar.open(message, 'Dismiss', { duration: 5000, panelClass: ['snackbar-error'] });
+    this.snackBar.open(message, 'Dismiss', {
+      duration: 5000,
+      horizontalPosition: 'end',
+      verticalPosition: 'top',
+      panelClass: ['snackbar-error'],
+    });
   };
 
   info = (message: string): void => {
-    this.snackBar.open(message, 'Dismiss', { duration: 3200 });
+    this.snackBar.open(message, 'Dismiss', {
+      duration: 3200,
+      horizontalPosition: 'end',
+      verticalPosition: 'top',
+      panelClass: ['snackbar-info'],
+    });
   };
 }

@@ -261,8 +261,54 @@ button.mat-mdc-unelevated-button.mat-primary:disabled {
 .export-picker summary {
 	border-radius: 10px;
 }
-.snackbar-success { --mdc-snackbar-container-color: #145b4a; --mdc-snackbar-supporting-text-color: white; }
-.snackbar-error { --mdc-snackbar-container-color: #8f2924; --mdc-snackbar-supporting-text-color: white; }
+.mat-mdc-snack-bar-container {
+	--mat-snack-bar-container-shape: 22px;
+}
+.mat-mdc-snack-bar-container.snackbar-success {
+	--mat-snack-bar-container-color: #e8f7ef;
+	--mat-snack-bar-supporting-text-color: #174b37;
+	--mat-snack-bar-button-color: #16724e;
+}
+.mat-mdc-snack-bar-container.snackbar-error {
+	--mat-snack-bar-container-color: #fff0ee;
+	--mat-snack-bar-supporting-text-color: #7d2721;
+	--mat-snack-bar-button-color: #a23830;
+}
+.mat-mdc-snack-bar-container.snackbar-info {
+	--mat-snack-bar-container-color: #e8f7ef;
+	--mat-snack-bar-supporting-text-color: #174b37;
+	--mat-snack-bar-button-color: #16724e;
+}
+.mat-mdc-snack-bar-container.snackbar-success .mdc-snackbar__surface,
+.mat-mdc-snack-bar-container.snackbar-error .mdc-snackbar__surface,
+.mat-mdc-snack-bar-container.snackbar-info .mdc-snackbar__surface {
+	border-inline-start: 4px solid currentColor;
+	box-shadow: 0 12px 32px rgb(21 39 44 / 22%);
+}
+.mat-mdc-snack-bar-container.snackbar-success .mdc-snackbar__surface {
+	color: #16724e;
+}
+.mat-mdc-snack-bar-container.snackbar-error .mdc-snackbar__surface {
+	color: #a23830;
+}
+.mat-mdc-snack-bar-container.snackbar-info .mdc-snackbar__surface {
+	color: #16724e;
+}
+html.dark-theme .mat-mdc-snack-bar-container.snackbar-success {
+	--mat-snack-bar-container-color: #173d30;
+	--mat-snack-bar-supporting-text-color: #d7f0e2;
+	--mat-snack-bar-button-color: #8ed5b5;
+}
+html.dark-theme .mat-mdc-snack-bar-container.snackbar-error {
+	--mat-snack-bar-container-color: #452724;
+	--mat-snack-bar-supporting-text-color: #ffe0db;
+	--mat-snack-bar-button-color: #ffaaa0;
+}
+html.dark-theme .mat-mdc-snack-bar-container.snackbar-info {
+	--mat-snack-bar-container-color: #173d30;
+	--mat-snack-bar-supporting-text-color: #d7f0e2;
+	--mat-snack-bar-button-color: #8ed5b5;
+}
 
 @media print {
 	@page { size: A4 portrait; margin: 12mm; }
