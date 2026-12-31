@@ -261,6 +261,15 @@ button.mat-mdc-unelevated-button.mat-primary:disabled {
 .export-picker summary {
 	border-radius: 10px;
 }
+.company-context {
+	max-width: clamp(7rem, 22vw, 15rem);
+	overflow: hidden;
+	color: var(--brand-strong);
+	font-size: .78rem;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .mat-mdc-snack-bar-container {
 	--mat-snack-bar-container-shape: 22px;
 }

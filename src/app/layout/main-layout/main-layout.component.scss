@@ -48,7 +48,6 @@
 .topbar { position: sticky; z-index: 3; top: 0; flex: 0 0 auto; min-height: 4.25rem; height: 4.25rem; padding: 0 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); color: var(--text-primary); }
 .breadcrumb-wrap { display: flex; align-items: center; gap: .45rem; margin-left: .65rem; font-size: .84rem; }
 .breadcrumb-wrap mat-icon { color: #98a2b3; font-size: 1.1rem; width: 1.1rem; height: 1.1rem; }
-.breadcrumb-root { color: var(--text-secondary); }
 .breadcrumb-current { font-weight: 650; }
 .toolbar-spacer { flex: 1; }
 .profile-button { height: 40px; margin-left: .6rem; padding-inline: .55rem; font-size: .82rem; line-height: normal; }

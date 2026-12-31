@@ -123,9 +123,11 @@
         <mat-icon>{{ isMobile() ? 'menu' : sidebarCollapsed() ? 'menu_open' : 'menu' }}</mat-icon>
       </button>
       <div class="breadcrumb-wrap">
-        <span class="breadcrumb-root">{{ companyProfile.companyName() }}</span><mat-icon
-          >chevron_right</mat-icon
-        ><span class="breadcrumb-current">{{ breadcrumbs()[breadcrumbs().length - 1] }}</span>
+        <span class="company-context" [attr.title]="companyProfile.companyName()">
+          {{ companyProfile.companyName() }}
+        </span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        <span class="breadcrumb-current">{{ breadcrumbs()[breadcrumbs().length - 1] }}</span>
       </div>
       <span class="toolbar-spacer"></span>
       <button
