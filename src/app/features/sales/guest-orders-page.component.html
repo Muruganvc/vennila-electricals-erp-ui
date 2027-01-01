@@ -26,11 +26,11 @@
   </section>
 } @else if (loading()) {
   <section class="empty-state" aria-live="polite">Loading order requests…</section>
-} @else if (orders().length === 0) {
+} @else if (hasLoaded() && orders().length === 0) {
   <section class="empty-state">
     <mat-icon>inbox</mat-icon><span>No guest order requests yet.</span>
   </section>
-} @else {
+} @else if (hasLoaded()) {
   <section class="orders-list" aria-label="Guest orders">
     @for (order of orders(); track order.id) {
       <article class="guest-order-card" [class.pending]="order.status === 'Pending'">

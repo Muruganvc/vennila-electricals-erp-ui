@@ -26,7 +26,8 @@ import { GuestOrder } from '../commerce/guest-order.models';
 })
 export class GuestOrdersPageComponent {
   readonly orders = signal<readonly GuestOrder[]>([]);
-  readonly loading = signal(true);
+  readonly loading = signal(false);
+  readonly hasLoaded = signal(false);
   readonly error = signal<string | null>(null);
   readonly reviewingId = signal<number | null>(null);
   readonly page = signal(1);
@@ -43,7 +44,7 @@ export class GuestOrdersPageComponent {
   private pendingCountRefreshFailed = false;
 
   constructor() {
-    this.load();
+    this.load(this.page(), true);
     timer(60_000, 60_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -65,11 +66,12 @@ export class GuestOrdersPageComponent {
         next: (result) => {
           this.orders.set(result.items);
           this.totalCount.set(result.totalCount);
+          this.hasLoaded.set(true);
           this.error.set(null);
           this.loading.set(false);
         },
         error: () => {
-          if (automatic) return;
+          if (automatic && this.hasLoaded()) return;
           this.error.set('Guest order requests could not be loaded. Try again later.');
           this.loading.set(false);
         },
