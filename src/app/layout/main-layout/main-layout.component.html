@@ -12,7 +12,7 @@
     (closedStart)="mobileOpen.set(false)"
   >
     <a class="brand" routerLink="/dashboard" (click)="isMobile() && mobileOpen.set(false)">
-      <span class="brand-mark"><mat-icon>bolt</mat-icon></span>
+      <span class="brand-mark"><img src="/icons/inventra-icon.svg?v=3" alt="" /></span>
       <span class="brand-copy"
         ><strong>Inventra</strong><small>ERP</small
         ><span class="company-name">{{ companyProfile.companyName() }}</span></span
@@ -182,7 +182,9 @@
             (click)="theme.setMode(mode.id)"
             [attr.aria-label]="mode.label + (theme.currentMode() === mode.id ? ', selected' : '')"
           >
-            <mat-icon>{{ mode.icon }}</mat-icon><span>{{ mode.label }}</span>
+            <mat-icon [class]="'theme-mode-icon theme-mode-icon-' + mode.id">{{
+              mode.icon
+            }}</mat-icon><span>{{ mode.label }}</span>
             @if (theme.currentMode() === mode.id) {
               <mat-icon>check</mat-icon>
             }

@@ -17,6 +17,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { Subject, distinctUntilChanged, map, of, switchMap, timer } from 'rxjs';
 import { ExportService } from '../../services/export.service';
 import {
@@ -37,7 +38,7 @@ const NUMBER_FORMATTER = new Intl.NumberFormat('en-IN');
 @Component({
   selector: 'app-dynamic-table',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule],
+  imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatMenuModule],
   templateUrl: './dynamic-table.component.html',
   styleUrl: './dynamic-table.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

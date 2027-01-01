@@ -141,98 +141,77 @@
                 }
                 @if (actions().length) {
                   <td class="actions-cell" data-label="Actions">
-                    <div class="action-buttons">
+                    <button
+                      mat-icon-button
+                      type="button"
+                      class="row-actions-trigger"
+                      aria-label="Open row actions menu"
+                      [matMenuTriggerFor]="rowActionsMenu"
+                    >
+                      <mat-icon>more_vert</mat-icon>
+                    </button>
+                    <mat-menu #rowActionsMenu="matMenu">
                       @if (actions().includes('print')) {
-                        <button
-                          mat-icon-button
-                          type="button"
-                          aria-label="Print record"
-                          title="Print record"
-                          (click)="action('print', row)"
-                        >
-                          <mat-icon>print</mat-icon>
+                        <button mat-menu-item type="button" (click)="action('print', row)">
+                          <mat-icon>print</mat-icon><span>Print</span>
                         </button>
                       }
                       @if (actions().includes('view')) {
-                        <button
-                          mat-icon-button
-                          type="button"
-                          aria-label="View record"
-                          (click)="action('view', row)"
-                        >
-                          <mat-icon>visibility</mat-icon>
+                        <button mat-menu-item type="button" (click)="action('view', row)">
+                          <mat-icon>visibility</mat-icon><span>View</span>
                         </button>
                       }
                       @if (actions().includes('whatsapp')) {
                         <button
-                          mat-icon-button
+                          mat-menu-item
                           type="button"
-                          class="whatsapp-action"
-                          aria-label="Send invoice via WhatsApp"
-                          title="Send invoice via WhatsApp"
+                          class="whatsapp-menu-action"
                           (click)="action('whatsapp', row)"
                         >
-                          <svg class="whatsapp-icon" viewBox="0 0 24 24" aria-hidden="true">
+                          <svg class="whatsapp-menu-icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 3a9 9 0 0 0-7.7 13.7L3 21l4.4-1.2A9 9 0 1 0 12 3Z" />
                             <path d="M8 7.2 6.8 8.4c-.7.8.5 3.4 2.2 5.1s4.3 2.9 5.1 2.2l1.2-1.2-2.5-1.8-1.1 1.1c-.9-.4-1.7-1.2-2.1-2.1l1.1-1.1L8 7.2Z" />
                           </svg>
+                          <span>Send invoice via WhatsApp</span>
                         </button>
                       }
                       @if (actions().includes('history')) {
-                        <button
-                          mat-icon-button
-                          type="button"
-                          aria-label="View payment history"
-                          title="View payment history"
-                          (click)="action('history', row)"
-                        >
-                          <mat-icon>history</mat-icon>
+                        <button mat-menu-item type="button" (click)="action('history', row)">
+                          <mat-icon>history</mat-icon><span>Payment history</span>
                         </button>
                       }
                       @if (actions().includes('reset-password')) {
                         <button
-                          mat-icon-button
+                          mat-menu-item
                           type="button"
                           [class.password-reset-pending-action]="passwordResetPending(row)"
-                          [attr.aria-label]="
-                            passwordResetPending(row)
-                              ? 'Password reset request pending'
-                              : 'Reset password'
-                          "
-                          [title]="
-                            passwordResetPending(row)
-                              ? 'Review password reset request'
-                              : 'Reset password'
-                          "
                           (click)="action('reset-password', row)"
                         >
                           <mat-icon>{{
                             passwordResetPending(row) ? 'lock_clock' : 'lock_reset'
-                          }}</mat-icon>
+                          }}</mat-icon><span>{{
+                            passwordResetPending(row)
+                              ? 'Review password reset request'
+                              : 'Reset password'
+                          }}</span>
                         </button>
                       }
                       @if (actions().includes('edit')) {
-                        <button
-                          mat-icon-button
-                          type="button"
-                          aria-label="Edit record"
-                          (click)="action('edit', row)"
-                        >
-                          <mat-icon>edit</mat-icon>
+                        <button mat-menu-item type="button" (click)="action('edit', row)">
+                          <mat-icon>edit</mat-icon><span>Edit</span>
                         </button>
                       }
                       @if (actions().includes('delete')) {
                         <button
-                          mat-icon-button
+                          mat-menu-item
                           type="button"
-                          aria-label="Delete record"
-                          class="delete-action"
+                          class="delete-menu-action"
                           (click)="action('delete', row)"
                         >
-                          <mat-icon>delete_outline</mat-icon>
+                          <mat-icon>delete_outline</mat-icon><span>Delete</span>
                         </button>
                       }
-                    </div>
+                    </mat-menu>
                   </td>
                 }
               </tr>

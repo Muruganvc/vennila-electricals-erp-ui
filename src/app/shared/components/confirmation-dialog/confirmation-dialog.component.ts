@@ -119,6 +119,18 @@ export interface ConfirmationDialogData {
         margin-right: 0.35rem;
         font-size: 1.1rem;
       }
+      .confirm-button {
+        white-space: nowrap;
+      }
+      @media (max-width: 420px) {
+        mat-dialog-actions {
+          flex-direction: column-reverse;
+        }
+        mat-dialog-actions button {
+          flex: none;
+          width: 100%;
+        }
+      }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
