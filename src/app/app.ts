@@ -14,6 +14,12 @@ export class App {
   private readonly loading = inject(LoadingService);
 
   constructor() {
+    const splash = document.getElementById('app-splash');
+    if (splash) {
+      splash.classList.add('leaving');
+      window.setTimeout(() => splash.remove(), 420);
+    }
+
     effect(() => {
       if (this.loading.isLoading()) return;
       queueMicrotask(() => {
