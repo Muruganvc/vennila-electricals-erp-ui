@@ -13,6 +13,10 @@ Responsive Angular 21 ERP frontend for electrical and plumbing inventory operati
 
 The production build includes a PWA manifest, branded app icons, and an Angular service worker that pre-caches the application shell. Deploy over HTTPS (or test on localhost), open the sign-in page, and use the browser's install action or **Add Inventra to home screen** in the authenticated profile menu. On iPhone/iPad Safari, use **Share → Add to Home Screen**. The service worker does not cache `/api` responses; inventory and other business data still require the backend/network.
 
+## Build and open the Android app
+
+Run `npm run android:sync` to create the production web build and sync it into the Android project. Then run `npm run android:open` to open the project in Android Studio. These scripts use the local Angular and Capacitor CLI dependencies.
+
 ## Android and Google Play release
 
 Google Play distribution should use a signed Android App Bundle (AAB), not the debug APK. The release Gradle tasks require these environment variables: `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. Create an upload key, keep its keystore and passwords backed up securely, and set the variables in your local build environment or CI secret store. Do not commit the keystore or passwords; Android keystore file extensions are ignored by Git. Run the command below with JDK 21 available (Android Studio's JBR is suitable).
