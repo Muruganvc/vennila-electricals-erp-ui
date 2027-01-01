@@ -17,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { CompanyProfile, CompanyProfileService } from '../../core/services/company-profile.service';
 import { NotificationService } from '../../core/services/notification.service';
 import { ConfirmationService } from '../../shared/services/confirmation.service';
+import { FileDownloadService } from '../../shared/services/file-download.service';
 import { DynamicFormComponent } from '../../shared/components/dynamic-form/dynamic-form.component';
 import { DynamicFormField } from '../../shared/components/dynamic-form/dynamic-form.models';
 import { DynamicTableComponent } from '../../shared/components/dynamic-table/dynamic-table.component';
@@ -434,6 +435,7 @@ export class AdministrationPageComponent {
   readonly auth = inject(AuthService);
   private readonly notify = inject(NotificationService);
   private readonly confirmation = inject(ConfirmationService);
+  private readonly fileDownloads = inject(FileDownloadService);
   private readonly destroyRef = inject(DestroyRef);
   private passwordResetRequestsLoading = false;
   private passwordResetRequestErrorReported = false;
@@ -581,15 +583,19 @@ export class AdministrationPageComponent {
       )
       .subscribe({
         next: (backup) => {
-          const downloadUrl = URL.createObjectURL(backup);
-          const link = document.createElement('a');
-          link.href = downloadUrl;
-          link.download = `${fileNamePrefix}-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
-          document.body.append(link);
-          link.click();
-          link.remove();
-          window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-          this.notify.success(successMessage);
+          const fileName = `${fileNamePrefix}-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`;
+          void this.fileDownloads
+            .download(backup, fileName)
+            .then(({ location }) =>
+              this.notify.success(
+                location ? `${successMessage} Find it in ${location}.` : successMessage,
+              ),
+            )
+            .catch(() =>
+              this.notify.error(
+                'Database backup could not be saved. Try again later or contact support.',
+              ),
+            );
         },
         error: (error: unknown) =>
           this.notify.error(

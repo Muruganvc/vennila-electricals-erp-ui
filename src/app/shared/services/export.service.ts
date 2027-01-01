@@ -1,9 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { NotificationService } from '../../core/services/notification.service';
+import { FileDownloadService } from './file-download.service';
 
 @Injectable({ providedIn: 'root' })
 export class ExportService {
   private readonly notifications = inject(NotificationService);
+  private readonly fileDownloads = inject(FileDownloadService);
 
   toExcel = <T extends object>(rows: readonly T[], fileName: string, sheetName = 'Data'): void => {
     void import('@e965/xlsx')
@@ -11,9 +13,14 @@ export class ExportService {
         const worksheet = XLSX.utils.json_to_sheet(rows as T[]);
         const workbook = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(workbook, worksheet, sheetName);
-        XLSX.writeFile(workbook, `${this.safeName(fileName)}.xlsx`);
+        const data = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+        const blob = new Blob([data], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+        return this.fileDownloads.download(blob, `${this.safeName(fileName)}.xlsx`);
       })
-      .catch(() => this.notifications.error('Excel export could not be generated.'));
+      .then((result) => this.notifyNativeDownload(result.location))
+      .catch(() => this.notifications.error('Excel export could not be generated or saved.'));
   };
 
   toCsv = <T extends object>(rows: readonly T[], fileName: string): void => {
@@ -22,13 +29,10 @@ export class ExportService {
         const worksheet = XLSX.utils.json_to_sheet(rows as T[]);
         const csv = XLSX.utils.sheet_to_csv(worksheet);
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = `${this.safeName(fileName)}.csv`;
-        link.click();
-        URL.revokeObjectURL(link.href);
+        return this.fileDownloads.download(blob, `${this.safeName(fileName)}.csv`);
       })
-      .catch(() => this.notifications.error('CSV export could not be generated.'));
+      .then((result) => this.notifyNativeDownload(result.location))
+      .catch(() => this.notifications.error('CSV export could not be generated or saved.'));
   };
 
   toPdf = (
@@ -85,9 +89,15 @@ export class ExportService {
           startY,
           styles: { fontSize: 8 },
         });
-        document.save(`${this.safeName(fileName)}.pdf`);
+        const blob = document.output('blob');
+        return this.fileDownloads.download(blob, `${this.safeName(fileName)}.pdf`);
       })
-      .catch(() => this.notifications.error('PDF export could not be generated.'));
+      .then((result) => this.notifyNativeDownload(result.location))
+      .catch(() => this.notifications.error('PDF export could not be generated or saved.'));
+  };
+
+  private notifyNativeDownload = (location?: string): void => {
+    if (location) this.notifications.success(`File downloaded. Find it in ${location}.`);
   };
 
   private safeName = (value: string): string => {
