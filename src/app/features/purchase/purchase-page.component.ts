@@ -735,7 +735,7 @@ export class CommercePageComponent {
 
   printInvoice = (record: CommerceRecord): void => {
     const printWindow = this.isSales() ? this.receiptPrinter.openWindow() : null;
-    if (this.isSales() && !printWindow) {
+    if (this.isSales() && !this.receiptPrinter.isNativeApp && !printWindow) {
       this.notify.error('Allow pop-ups to print the customer receipt.');
       return;
     }
@@ -870,7 +870,7 @@ export class CommercePageComponent {
 
   print = (invoice: InvoiceDetail): void => {
     const target = this.receiptPrinter.openWindow();
-    if (!target) {
+    if (!this.receiptPrinter.isNativeApp && !target) {
       this.notify.error('Allow pop-ups to print the purchase invoice.');
       return;
     }
@@ -944,7 +944,7 @@ export class CommercePageComponent {
     this.showPrintPrompt.set(false);
     if (this.isSales()) {
       const printWindow = this.receiptPrinter.openWindow();
-      if (!printWindow) {
+      if (!this.receiptPrinter.isNativeApp && !printWindow) {
         this.notify.error('Allow pop-ups to print the customer receipt.');
         return;
       }
@@ -956,7 +956,7 @@ export class CommercePageComponent {
         this.fetchReceipt(invoice.id, printWindow);
         return;
       }
-      printWindow.close();
+      printWindow?.close();
       this.notify.error('The sales invoice needs an invoice ID before it can be printed.');
       return;
     }
@@ -971,21 +971,21 @@ export class CommercePageComponent {
     this.printInvoice({ id: invoice.id });
   };
 
-  private fetchReceipt = (id: number, printWindow: Window): void => {
+  private fetchReceipt = (id: number, printWindow: Window | null): void => {
     this.queries
       .invoice<InvoiceDetail>('sales', id)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (invoice) => this.printCustomerReceipt(invoice, printWindow),
         error: () => {
-          printWindow.close();
+          printWindow?.close();
           this.notify.error('Sales details could not be retrieved for receipt printing.');
         },
       });
   };
 
   private printCustomerReceipt = (invoice: InvoiceDetail, printWindow: Window | null): void => {
-    if (!printWindow) return;
+    if (!this.receiptPrinter.isNativeApp && !printWindow) return;
     const items = (invoice.lines ?? []).map((line) => ({
       name: this.invoiceLineDisplayName(line),
       quantity: line.quantity,
