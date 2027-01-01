@@ -1,6 +1,6 @@
 export const environment = {
   production: true,
-  appVersion: '5.0.0',
+  appVersion: '4.2.7',
   apiBaseUrl: 'https://vennila-electricals-erp-api.onrender.com/api',
   companyName: 'Vennila Electricals and Rewing Works',
   publicSite: {
