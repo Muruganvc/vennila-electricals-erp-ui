@@ -1,5 +1,3 @@
-import { PageResponse } from '../../core/models/api.models';
-
 export interface StorefrontProduct {
   id: number;
   productCode: string;
@@ -49,4 +47,3 @@ export interface GuestOrder {
   lines: GuestOrderLine[];
 }
 
-export type GuestOrderPage = PageResponse<GuestOrder>;

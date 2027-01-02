@@ -27,7 +27,6 @@
 .subnav a { padding: .48rem .65rem; border-left: 2px solid transparent; border-radius: .25rem .45rem .45rem .25rem; color: #a7c4c3; text-decoration: none; font-size: .79rem; }
 .subnav a.active { border-left-color: #71dfb6; background: #ffffff12; color: #e0fff0; font-weight: 650; }
 .sidebar-version { display: flex; flex: 0 0 auto; align-items: center; gap: .5rem; margin: .65rem .2rem 0; padding: .7rem .6rem; border: 1px solid #ffffff20; border-radius: .65rem; background: #ffffff0b; color: #afc8c7; font-size: .7rem; }
-.online-dot { width: .48rem; height: .48rem; border-radius: 50%; background: #43d69d; }
 .workspace-running-dots { display:flex; align-items:center; justify-content:space-between; width:100%; }
 .workspace-running-dots i { width:.32rem; height:.32rem; border:1px solid #43d69d; border-radius:50%; background:transparent; animation:workspace-dot-run 3s ease-in-out infinite; }
 .workspace-running-dots i:nth-child(even) { border-color:#ff7868; animation-name:workspace-dot-error; }
