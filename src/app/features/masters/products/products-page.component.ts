@@ -57,7 +57,7 @@ export class ProductsPageComponent {
   readonly brandOptions = signal<readonly DynamicFormOption[]>([]);
   readonly formFields = computed(() => {
     const editing = this.selectedProduct() !== null;
-    return this.baseFormFields.map((field) => {
+    const fields = this.baseFormFields.map((field) => {
       if (field.name === 'openingStock')
         return {
           ...field,
@@ -68,6 +68,31 @@ export class ProductsPageComponent {
       if (field.name === 'categoryId') return { ...field, options: this.categoryOptions() };
       return field;
     });
+    return editing
+      ? [
+          {
+            name: 'productCode',
+            label: 'Product code',
+            type: 'text' as const,
+            required: false,
+            disabled: true,
+            row: 1,
+            columns: 1,
+            columnSpan: 1,
+          },
+          ...fields.map((field) => ({
+            ...field,
+            row: field.row + 1,
+            ...(field.name === 'productName'
+              ? { columns: 1, columnSpan: 1 }
+              : {}),
+          })),
+        ]
+      : fields.map((field) =>
+          field.name === 'productName'
+            ? { ...field, columns: 1, columnSpan: 1 }
+            : field,
+        );
   });
   readonly rowActions = computed<readonly RowAction[]>(() => [
     'view',
@@ -99,22 +124,12 @@ export class ProductsPageComponent {
   constructor() {
     this.baseFormFields = [
       {
-        name: 'productCode',
-        label: 'Product code',
-        type: 'text',
-        required: true,
-        row: 1,
-        columns: 2,
-        columnSpan: 1,
-        validators: [Validators.maxLength(32)],
-      },
-      {
         name: 'productName',
         label: 'Product name',
         type: 'text',
         required: true,
         row: 1,
-        columns: 2,
+        columns: 1,
         columnSpan: 1,
         validators: [Validators.maxLength(120)],
       },
@@ -368,6 +383,7 @@ export class ProductsPageComponent {
       return;
     }
     const { productImage, ...requestValue } = value;
+    delete requestValue['productCode'];
     const request = {
       ...requestValue,
       openingStock: requestValue['openingStock'] ?? 0,

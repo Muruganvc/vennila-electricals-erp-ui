@@ -29,18 +29,21 @@
         </div>
       </details>
       <details class="export-picker">
-        <summary>
+        <summary
+          [attr.aria-disabled]="!exportEnabled()"
+          (click)="preventDisabledExport($event)"
+        >
           <mat-icon aria-hidden="true">download</mat-icon><span>Export</span
           ><mat-icon class="dropdown-icon" aria-hidden="true">expand_more</mat-icon>
         </summary>
         <div class="export-menu">
-          <button type="button" (click)="exportExcel(); closeExportPicker()">
+          <button type="button" [disabled]="!exportEnabled()" (click)="exportExcel(); closeExportPicker()">
             <mat-icon aria-hidden="true">table_view</mat-icon>Excel (.xlsx)
           </button>
-          <button type="button" (click)="exportPdf(); closeExportPicker()">
+          <button type="button" [disabled]="!exportEnabled()" (click)="exportPdf(); closeExportPicker()">
             <mat-icon aria-hidden="true">picture_as_pdf</mat-icon>PDF (.pdf)
           </button>
-          <button type="button" (click)="exportCsv(); closeExportPicker()">
+          <button type="button" [disabled]="!exportEnabled()" (click)="exportCsv(); closeExportPicker()">
             <mat-icon aria-hidden="true">description</mat-icon>CSV (.csv)
           </button>
         </div>

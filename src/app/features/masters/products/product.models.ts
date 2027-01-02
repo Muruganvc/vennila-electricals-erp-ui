@@ -28,7 +28,6 @@ export interface Product {
 }
 
 export interface ProductRequest {
-  productCode: string;
   barcode: string | null;
   productName: string;
   categoryId: number;

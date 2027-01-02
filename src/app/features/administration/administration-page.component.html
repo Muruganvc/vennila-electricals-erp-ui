@@ -183,7 +183,7 @@
         <p>{{ total() }} records</p>
       </div>
       @if (canCreate()) {
-        <button mat-flat-button color="primary" type="button" (click)="startCreate()">
+        <button mat-flat-button color="primary" type="button" [disabled]="formOpen()" (click)="startCreate()">
           <mat-icon>add</mat-icon>
           Add {{ config.singular.toLowerCase() }}
         </button>

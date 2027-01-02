@@ -7,7 +7,7 @@
     </p>
   </div>
   @if (canCreate()) {
-    <button mat-flat-button color="primary" type="button" (click)="openCreate()">
+    <button mat-flat-button color="primary" type="button" [disabled]="formOpen()" (click)="openCreate()">
       <mat-icon>add</mat-icon> Add product
     </button>
   }

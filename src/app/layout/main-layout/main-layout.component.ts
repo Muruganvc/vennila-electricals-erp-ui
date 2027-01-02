@@ -91,13 +91,10 @@ export class MainLayoutComponent {
   readonly pendingGuestOrderCount = this.guestOrders.pendingCount;
 
   constructor() {
-    this.api
-      .get<DatabaseInfo>('database-info')
+    this.refreshWorkspaceStatus();
+    timer(30_000, 30_000)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (info) => this.databaseInfo.set(info),
-        error: () => this.databaseInfoUnavailable.set(true),
-      });
+      .subscribe(() => this.refreshWorkspaceStatus());
     this.breakpoints
       .observe('(max-width: 900px)')
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -171,6 +168,19 @@ export class MainLayoutComponent {
 
   logout = (): void => {
     this.auth.logout().subscribe(() => this.router.navigateByUrl('/'));
+  };
+
+  private refreshWorkspaceStatus = (): void => {
+    this.api
+      .get<DatabaseInfo>('database-info')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (info) => {
+          this.databaseInfo.set(info);
+          this.databaseInfoUnavailable.set(false);
+        },
+        error: () => this.databaseInfoUnavailable.set(true),
+      });
   };
 
   private refreshGuestOrderCount = (initial = false): void => {

@@ -46,6 +46,19 @@
             }}</span><mat-icon>expand_more</mat-icon></span>
       </button>
     </div>
+    <div
+      class="sidebar-version workspace-status"
+      [class.workspace-status-unavailable]="databaseInfoUnavailable()"
+      [attr.aria-label]="
+        databaseInfoUnavailable()
+          ? 'Workspace connection unavailable'
+          : 'Workspace connected'
+      "
+    >
+      <span class="workspace-running-dots" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+      </span>
+    </div>
     <div class="sidebar-version" [attr.aria-label]="'Time using this session: ' + auth.sessionElapsedTime()">
       <mat-icon class="session-duration-icon">timer</mat-icon><span>Duration {{ auth.sessionElapsedTime() }}</span>
     </div>

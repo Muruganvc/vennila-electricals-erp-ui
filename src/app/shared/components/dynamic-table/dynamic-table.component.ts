@@ -95,6 +95,9 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   });
   readonly total = computed(() => this.totalCount() ?? this.rows().length);
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
+  readonly exportEnabled = computed(() =>
+    !this.loading() && !this.error() && this.total() > 0,
+  );
 
   private readonly exports = inject(ExportService);
   private readonly elementRef = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -265,15 +268,24 @@ export class DynamicTableComponent<T extends object> implements OnInit {
   };
 
   exportExcel = (): void => {
+    if (!this.exportEnabled()) return;
     this.exportFormat('excel', this.rows());
   };
 
   exportCsv = (): void => {
+    if (!this.exportEnabled()) return;
     this.exportFormat('csv', this.rows());
   };
 
   exportPdf = (): void => {
+    if (!this.exportEnabled()) return;
     this.exportFormat('pdf', this.rows());
+  };
+
+  preventDisabledExport = (event: MouseEvent): void => {
+    if (this.exportEnabled()) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   closeExportPicker = (): void => {
