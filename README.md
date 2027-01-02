@@ -23,6 +23,8 @@ Google Play distribution should use a signed Android App Bundle (AAB), not the d
 
 Set `appVersion` in `src/environments/environment.production.ts` for each release. The Android Gradle build reads it for `versionName` and derives an increasing `versionCode` from the major, minor, and patch numbers. Keep the minor and patch numbers below 100. After setting the signing variables, build the bundle with `.\android\gradlew.bat -p android bundleRelease`. The signed bundle is written to `android\app\build\outputs\bundle\release\app-release.aab`. For Play App Signing, use this key as the upload key and let Play manage the app-signing key. Complete the Play Console store listing, privacy policy, data-safety form, content rating, and testing requirements before rollout.
 
+For direct APK distribution, set `appVersion`, build the web app, replace `public/downloads/inventra-erp-android.apk`, and deploy the public `app-update.json` file. `npm run build:production` updates `app-update.json` automatically from `appVersion`. Installed native apps check this manifest when opened and prompt for the matching APK version.
+
 ## Development sign-in
 
 Development builds have a fake in-memory administrator login to allow navigation before the backend exists:

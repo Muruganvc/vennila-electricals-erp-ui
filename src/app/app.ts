@@ -2,6 +2,7 @@ import { Component, HostListener, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ThemeService } from './core/services/theme.service';
 import { LoadingService } from './core/services/loading.service';
+import { AppUpdateService } from './core/services/app-update.service';
 
 @Component({
   imports: [RouterOutlet],
@@ -12,8 +13,10 @@ import { LoadingService } from './core/services/loading.service';
 export class App {
   readonly theme = inject(ThemeService);
   private readonly loading = inject(LoadingService);
+  private readonly appUpdate = inject(AppUpdateService);
 
   constructor() {
+    void this.appUpdate.checkOnOpen();
     const splash = document.getElementById('app-splash');
     if (splash) {
       splash.classList.add('leaving');
