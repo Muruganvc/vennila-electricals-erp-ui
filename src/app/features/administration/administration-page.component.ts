@@ -122,15 +122,6 @@ const defs: Record<string, AdminDefinition> = {
     ],
     fields: [
       {
-        name: 'code',
-        label: 'Role code',
-        type: 'text',
-        required: true,
-        row: 1,
-        columns: 2,
-        columnSpan: 1,
-      },
-      {
         name: 'name',
         label: 'Role name',
         type: 'text',
@@ -679,6 +670,20 @@ export class AdministrationPageComponent {
     this.readOnly.set(event.action === 'view');
     if (this.feature() === 'users')
       this.fields.set(this.fields().filter((field) => field.name !== 'password'));
+    if (this.feature() === 'roles')
+      this.fields.set([
+        {
+          name: 'code',
+          label: 'Role code',
+          type: 'text',
+          required: false,
+          disabled: true,
+          row: 1,
+          columns: 2,
+          columnSpan: 1,
+        },
+        ...this.fields().map((field) => ({ ...field, row: field.row + 1 })),
+      ]);
     this.formOpen.set(true);
   };
 
@@ -709,6 +714,7 @@ export class AdministrationPageComponent {
     };
     delete body['id'];
     delete body['lastLoginAt'];
+    if (definition.resource === 'roles') delete body['code'];
     if (selected && 'password' in body) delete body['password'];
     const request = selected
       ? this.service.update(definition.resource, selected.id, body)

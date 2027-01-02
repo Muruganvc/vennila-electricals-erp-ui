@@ -117,6 +117,7 @@ export class MasterDataPageComponent {
     this.selected.set(null);
     this.mode.set('add');
     this.readOnly.set(false);
+    this.fields.set(definition.fields);
     this.formOpen.set(true);
     this.loadDynamicOptions(definition);
   };
@@ -155,6 +156,7 @@ export class MasterDataPageComponent {
     this.selected.set(event.row);
     this.mode.set('edit');
     this.readOnly.set(event.action === 'view');
+    this.fields.set(this.fieldsForSelectedRecord(definition));
     this.formOpen.set(true);
     this.loadDynamicOptions(definition);
   };
@@ -175,6 +177,8 @@ export class MasterDataPageComponent {
     delete request['id'];
     delete request['categoryName'];
     delete request['outstanding'];
+    if (['categories', 'customers', 'suppliers', 'stock-locations', 'roles'].includes(definition.endpoint))
+      delete request['code'];
     const request$ = selected
       ? this.masterData.update(definition.endpoint, selected.id, request)
       : this.masterData.create(definition.endpoint, request);
@@ -204,6 +208,37 @@ export class MasterDataPageComponent {
   closeForm = (): void => {
     this.formOpen.set(false);
     this.selected.set(null);
+  };
+
+  private fieldsForSelectedRecord = (
+    definition: MasterDefinition,
+  ): readonly DynamicFormField[] => {
+    const prefixes: Record<string, string> = {
+      categories: 'Category',
+      customers: 'Customer',
+      suppliers: 'Supplier',
+      'stock-locations': 'Stock location',
+      roles: 'Role',
+    };
+    const label = prefixes[definition.endpoint];
+    if (!label) return definition.fields;
+    const codeField: DynamicFormField = {
+      name: 'code',
+      label: `${label} code`,
+      type: 'text',
+      required: false,
+      disabled: true,
+      row: 1,
+      columns: 2,
+      columnSpan: 1,
+    };
+    return [
+      codeField,
+      ...definition.fields.map((field) => ({
+        ...field,
+        row: field.row + 1,
+      })),
+    ];
   };
 
   private loadDynamicOptions = (definition: MasterDefinition): void => {
