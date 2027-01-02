@@ -1,114 +1,59 @@
-<mat-sidenav-container
-  class="app-container"
-  [hasBackdrop]="isMobile()"
-  [attr.inert]="loading.isLoading() ? '' : null"
->
-  <mat-sidenav
-    class="sidebar"
-    [class.collapsed]="sidebarCollapsed() && !isMobile()"
-    [mode]="isMobile() ? 'over' : 'side'"
-    [opened]="isMobile() ? mobileOpen() : true"
-    [fixedInViewport]="isMobile()"
-    (closedStart)="mobileOpen.set(false)"
-  >
+<mat-sidenav-container class="app-container" [hasBackdrop]="isMobile()" [attr.inert]="loading.isLoading() ? '' : null">
+  <mat-sidenav class="sidebar" [class.collapsed]="sidebarCollapsed() && !isMobile()"
+    [mode]="isMobile() ? 'over' : 'side'" [opened]="isMobile() ? mobileOpen() : true" [fixedInViewport]="isMobile()"
+    (closedStart)="mobileOpen.set(false)">
     <a class="brand" routerLink="/dashboard" (click)="isMobile() && mobileOpen.set(false)">
       <span class="brand-mark"><img src="/icons/inventra-icon.svg?v=3" alt="" /></span>
-      <span class="brand-copy"
-        ><strong>Inventra</strong><small>ERP</small
-        ><span class="company-name">{{ companyProfile.companyName() }}</span></span
-      >
+      <span class="brand-copy"><strong>Inventra</strong><small>ERP</small><span class="company-name">{{
+          companyProfile.companyName() }}</span></span>
     </a>
     <div class="workspace-label">WORKSPACE · {{ visibleMenuCount() }} MENUS</div>
     <nav aria-label="Main navigation">
       @for (item of navigation; track item.label) {
-        @if (canSee(item)) {
-          @if (item.children?.length) {
-            <mat-expansion-panel
-              class="nav-group"
-              [expanded]="!sidebarCollapsed() && isExpanded(item)"
-              hideToggle
-              (opened)="expandSidebar()"
-            >
-              <mat-expansion-panel-header>
-                <mat-panel-title
-                  [attr.title]="sidebarCollapsed() && !isMobile() ? item.label : null"
-                  ><mat-icon>{{ item.icon }}</mat-icon
-                  ><span>{{ item.label }}</span></mat-panel-title
-                >
-                <mat-icon class="expand-icon">expand_more</mat-icon>
-              </mat-expansion-panel-header>
-              <div class="subnav">
-                @for (child of item.children; track child.label) {
-                  @if (canSee(child)) {
-                    <a
-                      [routerLink]="child.route"
-                      routerLinkActive="active"
-                      [routerLinkActiveOptions]="{ exact: true }"
-                      (click)="isMobile() && mobileOpen.set(false)"
-                      >{{ child.label }}</a
-                    >
-                  }
-                }
-              </div>
-            </mat-expansion-panel>
-          } @else {
-            <a
-              class="nav-link"
-              [routerLink]="item.route"
-              routerLinkActive="active"
-              [routerLinkActiveOptions]="{ exact: true }"
-              [attr.title]="sidebarCollapsed() && !isMobile() ? item.label : null"
-              (click)="isMobile() && mobileOpen.set(false)"
-              ><mat-icon>{{ item.icon }}</mat-icon
-              ><span>{{ item.label }}</span></a
-            >
+      @if (canSee(item)) {
+      @if (item.children?.length) {
+      <mat-expansion-panel class="nav-group" [expanded]="!sidebarCollapsed() && isExpanded(item)" hideToggle
+        (opened)="expandSidebar()">
+        <mat-expansion-panel-header>
+          <mat-panel-title [attr.title]="sidebarCollapsed() && !isMobile() ? item.label : null"><mat-icon>{{ item.icon
+              }}</mat-icon><span>{{ item.label }}</span></mat-panel-title>
+          <mat-icon class="expand-icon">expand_more</mat-icon>
+        </mat-expansion-panel-header>
+        <div class="subnav">
+          @for (child of item.children; track child.label) {
+          @if (canSee(child)) {
+          <a [routerLink]="child.route" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+            (click)="isMobile() && mobileOpen.set(false)">{{ child.label }}</a>
           }
-        }
+          }
+        </div>
+      </mat-expansion-panel>
+      } @else {
+      <a class="nav-link" [routerLink]="item.route" routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }" [attr.title]="sidebarCollapsed() && !isMobile() ? item.label : null"
+        (click)="isMobile() && mobileOpen.set(false)"><mat-icon>{{ item.icon }}</mat-icon><span>{{ item.label
+          }}</span></a>
+      }
+      }
       }
     </nav>
     <div class="sidebar-spacer"></div>
     <div class="sidebar-profile">
-      <button
-        mat-button
-        type="button"
-        class="profile-button sidebar-mobile-profile"
-        [matMenuTriggerFor]="profileMenu"
-        aria-label="Open profile menu"
-      >
-        <span class="profile-content"
-          ><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span
-          ><span class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user' }}</span
-          ><mat-icon>expand_more</mat-icon></span
-        >
+      <button mat-button type="button" class="profile-button sidebar-mobile-profile" [matMenuTriggerFor]="profileMenu"
+        aria-label="Open profile menu">
+        <span class="profile-content"><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span><span
+            class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user'
+            }}</span><mat-icon>expand_more</mat-icon></span>
       </button>
     </div>
-    <div
-      class="sidebar-version"
-      aria-label="Connected to workspace"
-      [attr.title]="sidebarCollapsed() && !isMobile() ? 'Connected to workspace' : null"
-    >
-      <div class="connection-dots" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-      </div>
-    </div>
-    <div
-      class="sidebar-version"
-      [attr.aria-label]="'Time using this session: ' + auth.sessionElapsedTime()"
-    >
-      <mat-icon class="session-duration-icon">timer</mat-icon
-      ><span>Duration {{ auth.sessionElapsedTime() }}</span>
+    <div class="sidebar-version" [attr.aria-label]="'Time using this session: ' + auth.sessionElapsedTime()">
+      <mat-icon class="session-duration-icon">timer</mat-icon><span>Duration {{ auth.sessionElapsedTime() }}</span>
     </div>
   </mat-sidenav>
 
-  <mat-sidenav-content
-    class="content-shell"
-    [class.sidebar-collapsed]="sidebarCollapsed() && !isMobile()"
-  >
+  <mat-sidenav-content class="content-shell" [class.sidebar-collapsed]="sidebarCollapsed() && !isMobile()">
     <mat-toolbar class="topbar">
-      <button
-        mat-icon-button
-        type="button"
-        [attr.aria-label]="
+      <button mat-icon-button type="button" [attr.aria-label]="
           isMobile()
             ? mobileOpen()
               ? 'Close navigation'
@@ -116,10 +61,7 @@
             : sidebarCollapsed()
               ? 'Expand navigation'
               : 'Collapse navigation'
-        "
-        [attr.aria-expanded]="isMobile() ? mobileOpen() : !sidebarCollapsed()"
-        (click)="toggleMenu()"
-      >
+        " [attr.aria-expanded]="isMobile() ? mobileOpen() : !sidebarCollapsed()" (click)="toggleMenu()">
         <mat-icon>{{ isMobile() ? 'menu' : sidebarCollapsed() ? 'menu_open' : 'menu' }}</mat-icon>
       </button>
       <div class="breadcrumb-wrap">
@@ -130,36 +72,28 @@
         <span class="breadcrumb-current">{{ breadcrumbs()[breadcrumbs().length - 1] }}</span>
       </div>
       <span class="toolbar-spacer"></span>
-      <button
-        mat-icon-button
-        class="notification-button"
-        type="button"
-        [attr.aria-label]="
+      <button mat-icon-button class="notification-button" type="button" [attr.aria-label]="
           pendingGuestOrderCount() > 0
             ? 'Notifications, ' + pendingGuestOrderCount() + ' pending guest orders'
             : 'Notifications'
-        "
-        (click)="showNotifications()"
-      >
+        " (click)="showNotifications()">
         <mat-icon>notifications_none</mat-icon>
         @if (pendingGuestOrderCount() > 0) {
-          <span class="notification-count">{{ pendingGuestOrderCount() }}</span>
+        <span class="notification-count">{{ pendingGuestOrderCount() }}</span>
         } @else {
-          <span class="notification-dot"></span>
+        <span class="notification-dot"></span>
         }
       </button>
       <button mat-button class="profile-button" [matMenuTriggerFor]="profileMenu">
-        <span class="profile-content"
-          ><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span
-          ><span class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user' }}</span
-          ><mat-icon>expand_more</mat-icon></span
-        >
+        <span class="profile-content"><span class="avatar">{{ auth.user()?.displayName?.charAt(0) ?? 'U' }}</span><span
+            class="profile-name">{{ auth.user()?.displayName ?? 'Workspace user'
+            }}</span><mat-icon>expand_more</mat-icon></span>
       </button>
       <mat-menu #profileMenu="matMenu">
         @if (pwaInstall.canInstall() || pwaInstall.isIos()) {
-          <button mat-menu-item (click)="installApp()">
-            <mat-icon>install_mobile</mat-icon><span>Add Inventra to home screen</span>
-          </button>
+        <button mat-menu-item (click)="installApp()">
+          <mat-icon>install_mobile</mat-icon><span>Add Inventra to home screen</span>
+        </button>
         }
         <button mat-menu-item [matMenuTriggerFor]="themeMenu">
           <mat-icon>palette</mat-icon><span>Theme</span>
@@ -176,29 +110,23 @@
       </mat-menu>
       <mat-menu #themeMenu="matMenu">
         @for (mode of theme.modes; track mode.id) {
-          <button
-            mat-menu-item
-            type="button"
-            (click)="theme.setMode(mode.id)"
-            [attr.aria-label]="mode.label + (theme.currentMode() === mode.id ? ', selected' : '')"
-          >
-            <mat-icon [class]="'theme-mode-icon theme-mode-icon-' + mode.id">{{
-              mode.icon
+        <button mat-menu-item type="button" (click)="theme.setMode(mode.id)"
+          [attr.aria-label]="mode.label + (theme.currentMode() === mode.id ? ', selected' : '')">
+          <mat-icon [class]="'theme-mode-icon theme-mode-icon-' + mode.id">{{
+            mode.icon
             }}</mat-icon><span>{{ mode.label }}</span>
-            @if (theme.currentMode() === mode.id) {
-              <mat-icon>check</mat-icon>
-            }
-          </button>
+          @if (theme.currentMode() === mode.id) {
+          <mat-icon>check</mat-icon>
+          }
+        </button>
         }
       </mat-menu>
     </mat-toolbar>
 
     <main class="page-content"><router-outlet /></main>
     <footer class="app-footer">
-      <span>© {{ year }} {{ companyProfile.companyName() }} · Inventra ERP</span
-      ><span class="database-label"
-        >Database: <span class="database-name">{{ databaseLabel() }}</span></span
-      ><span>Version {{ appVersion }}</span>
+      <span>© {{ year }} {{ companyProfile.companyName() }} · Inventra ERP</span><span class="database-label">Database:
+        <span class="database-name">{{ databaseLabel() }}</span></span><span>Version {{ appVersion }}</span>
     </footer>
   </mat-sidenav-content>
 </mat-sidenav-container>

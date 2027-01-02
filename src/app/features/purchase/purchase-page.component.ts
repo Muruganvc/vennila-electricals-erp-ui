@@ -11,7 +11,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
-import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatAutocomplete, MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -282,7 +282,9 @@ export class CommercePageComponent {
   readonly draftRate = signal<number | ''>('');
   readonly draftDiscount = signal<number | ''>('');
   readonly draftGst = signal<number | ''>('');
+  readonly lineEntryLocked = signal(false);
   readonly canAddLine = computed(() => {
+    if (this.lineEntryLocked()) return false;
     const quantity = this.draftQuantity();
     const rate = this.draftRate();
     const search = this.productSearch();
@@ -487,6 +489,28 @@ export class CommercePageComponent {
     this.draftRate.set('');
     this.draftGst.set('');
   };
+  productAutocompleteOpened = (autocomplete: MatAutocomplete): void => {
+    const selectedId = this.draftProductId();
+    if (typeof selectedId !== 'number') return;
+
+    queueMicrotask(() => {
+      const selectedOption = autocomplete.options.find((option) => {
+        const product = option.value as unknown;
+        const optionId =
+          typeof product === 'object' && product !== null && 'value' in product
+            ? Number(product.value)
+            : Number.NaN;
+        return optionId === selectedId;
+      });
+      autocomplete.options.forEach((option) => {
+        if (option === selectedOption) option.setActiveStyles();
+        else option.setInactiveStyles();
+      });
+      if (!selectedOption) return;
+      selectedOption.setActiveStyles();
+      selectedOption._getHostElement().scrollIntoView({ block: 'nearest' });
+    });
+  };
   productDisplayLabel = (product: ProductOption): string => {
     const brand = product.brandName?.trim();
     if (!brand) {
@@ -515,6 +539,7 @@ export class CommercePageComponent {
   };
 
   catalogModeChanged = (enabled: boolean): void => {
+    this.lineEntryLocked.set(false);
     this.useCatalogProduct.set(enabled);
     this.productSearch.set('');
     this.draftProductId.set('');
@@ -590,6 +615,7 @@ export class CommercePageComponent {
         gstPercentage: gst,
       },
     ]);
+    this.lineEntryLocked.set(true);
     this.productSearch.set('');
     this.draftProductId.set('');
     this.draftQuantity.set('');
@@ -600,6 +626,7 @@ export class CommercePageComponent {
 
   removeLine = (index: number): void => {
     this.lines.update((items) => items.filter((_, rowIndex) => rowIndex !== index));
+    this.lineEntryLocked.set(false);
   };
 
   searchBarcode = (): void => {
@@ -1217,6 +1244,7 @@ export class CommercePageComponent {
     }).format(value);
   };
   private reset = (): void => {
+    this.lineEntryLocked.set(false);
     this.paymentCustomerId.next(null);
     this.paymentInvoiceOptions.set([]);
     this.selectedPaymentInvoiceId.set(null);

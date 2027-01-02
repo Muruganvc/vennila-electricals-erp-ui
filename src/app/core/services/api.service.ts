@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, retry, timer } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { SILENT_HTTP_ERRORS, SUPPRESS_LOADING } from '../http/http-context.tokens';
 
@@ -17,11 +17,27 @@ export class ApiService {
     let context = new HttpContext();
     if (silentErrors) context = context.set(SILENT_HTTP_ERRORS, true);
     if (params?.['search']) context = context.set(SUPPRESS_LOADING, true);
-    return this.http.get<T>(this.url(path), {
-      params: this.toParams(params),
-      withCredentials: true,
-      context,
-    });
+    return this.http
+      .get<T>(this.url(path), {
+        params: this.toParams(params),
+        withCredentials: true,
+        context,
+      })
+      .pipe(
+        retry({
+          count: 2,
+          delay: (error: unknown, retryCount: number) => {
+            const status =
+              typeof error === 'object' && error !== null && 'status' in error
+                ? Number((error as { status?: unknown }).status)
+                : 0;
+            if (status === 502 || status === 503 || status === 504 || status === 0) {
+              return timer(retryCount * 1000);
+            }
+            throw error;
+          },
+        }),
+      );
   };
 
   getBlob = (path: string): Observable<Blob> => {

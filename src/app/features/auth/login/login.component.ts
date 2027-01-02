@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-login',
@@ -27,22 +26,14 @@ import { environment } from '../../../../environments/environment';
 })
 export class LoginComponent {
   readonly year = new Date().getFullYear();
-  readonly demoAuthEnabled = environment.demoAuthEnabled;
-  readonly demoCredentials = environment.demoCredentials;
   readonly submitting = signal(false);
   readonly resetRequestOpen = signal(false);
   readonly resetEmail = signal('');
   readonly resetSubmitting = signal(false);
   readonly error = signal<string | null>(null);
   readonly form = inject(FormBuilder).nonNullable.group({
-    email: [
-      environment.demoAuthEnabled ? environment.demoCredentials.email : '',
-      [Validators.required, Validators.email],
-    ],
-    password: [
-      environment.demoAuthEnabled ? environment.demoCredentials.password : '',
-      [Validators.required, Validators.minLength(3)],
-    ],
+    email: ['', [Validators.required, Validators.email]],
+    password: ['', [Validators.required, Validators.minLength(3)]],
   });
 
   private readonly auth = inject(AuthService);

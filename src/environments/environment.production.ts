@@ -18,9 +18,4 @@ export const environment = {
       'Motor maintenance',
     ],
   },
-  demoAuthEnabled: false,
-  demoCredentials: {
-    email: '',
-    password: '',
-  },
 };

@@ -10,16 +10,14 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const apiRequest = request.url.startsWith(environment.apiBaseUrl);
   const token = auth.accessToken();
-  const demoSession = auth.isDemoSession();
   const authorized =
-    apiRequest && token && !demoSession
+    apiRequest && token
       ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` }, withCredentials: true })
       : request;
 
   return next(authorized).pipe(
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse)) return throwError(() => error);
-      if (demoSession) return throwError(() => error);
       if (
         error.status === 401 &&
         apiRequest &&

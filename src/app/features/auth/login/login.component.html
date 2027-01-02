@@ -29,16 +29,6 @@
         <h1>Welcome back</h1>
         <p>Sign in to your Inventra workspace.</p>
       </div>
-      @if (demoAuthEnabled && demoCredentials) {
-        <aside class="demo-notice">
-          <mat-icon>science</mat-icon>
-          <div>
-            <strong>Development demo sign-in</strong><span>{{ demoCredentials.email }}</span
-            ><span>{{ demoCredentials.password }}</span
-            ><small>Authentication only.</small>
-          </div>
-        </aside>
-      }
       @if (error()) {
         <div class="error-message" role="alert">
           <mat-icon>error_outline</mat-icon>{{ error() }}

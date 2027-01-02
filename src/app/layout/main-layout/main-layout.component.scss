@@ -60,6 +60,6 @@
 .app-footer { display: flex; flex: 0 0 auto; justify-content: space-between; padding: .9rem 1.8rem; border-top: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-size: .73rem; }
 .database-name { background: linear-gradient(90deg, #388b52 0%, #c18a21 50%, #d9433d 100%); background-clip: text; color: transparent; font-size: .8rem; font-weight: 700; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: database-name-blink 2s steps(1, end) infinite; }
 @keyframes database-name-blink { 0%, 74% { opacity: 1; } 75%, 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .database-name { animation: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .database-name { animation: none; opacity: 1; } .connection-dots i { animation: none; } }
 @media (max-width: 900px) { .sidebar { width: min(290px, 82vw); } .sidebar-profile { display: block; margin: .5rem .2rem; }.sidebar-mobile-profile { width: 100%; margin: 0; padding-inline: .6rem; border: 1px solid #ffffff20; border-radius: .65rem; background: #ffffff0b; color: #fff; }.sidebar-mobile-profile .profile-content { width: 100%; }.sidebar-mobile-profile .profile-name { color: #fff; }.topbar .profile-button { display: none; } .topbar { padding: 0 .7rem; } .page-content { padding: 1.2rem .9rem 1.6rem; } .app-footer { padding: .8rem .9rem; } }
 @media (max-width: 560px) { .profile-name { display: none; } .breadcrumb-wrap { margin-left: .25rem; font-size: .76rem; } .app-footer { gap: .5rem; flex-direction: column; } }

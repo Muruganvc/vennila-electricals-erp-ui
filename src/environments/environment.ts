@@ -20,9 +20,4 @@ export const environment = {
       'Motor maintenance',
     ],
   },
-  demoAuthEnabled: false,
-  demoCredentials: {
-    email: 'demo@inventra.local',
-    password: 'InventraDemo!2026',
-  },
 };

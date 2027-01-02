@@ -277,7 +277,7 @@
             <mat-autocomplete
               #productAuto="matAutocomplete"
               [displayWith]="displayProduct"
-              autoActiveFirstOption
+              (opened)="productAutocompleteOpened(productAuto)"
             >
               @for (product of filteredProductOptions(); track product.value) {
                 <mat-option [value]="product">{{ productDisplayLabel(product) }}</mat-option>
